@@ -1,7 +1,9 @@
 // [local patch] Ocean Node 4.x support (paid compute through the Escrow contract). Not in upstream; see scripts/local-patches.txt.
 import { Signer, ethers } from 'ethers'
 import { Datatoken, Dispenser, LoggerInstance } from '@oceanprotocol/lib'
+import Decimal from 'decimal.js'
 import { getOceanConfig } from './ocean'
+import { getFixedBuyPrice } from './ocean/fixedRateExchange'
 
 /**
  * Paid compute on an Ocean Node 4.x environment that has `fees` and no `free` section.
@@ -24,8 +26,12 @@ import { getOceanConfig } from './ocean'
  * already locked plus this job's cost, for minLockSeconds (the node asks maxJobDuration + 3600),
  * one more lock than now. An existing larger authorization is left as it is.
  *
- * Only free (Dispenser) datasets and algorithms are ordered here. Priced assets on a paid
- * environment are refused with a message (not built yet).
+ * Free (Dispenser) assets and priced (fixed rate, template 2) assets are ordered here. A priced
+ * asset is bought and ordered in one transaction (buyFromFreAndOrder): the buyer pays the price
+ * plus the 0.2 % OPC swap fee, and the datatoken sends the price to its payment collector (the
+ * publisher) in the same transaction. Priced template 1 assets are refused (not built).
+ * The node does not check the price and does not mark an order as used: one order serves any
+ * number of jobs until the compute service's timeout ends (TODO item 4 (a), 2026-11-29).
  */
 
 const ESCROW_ABI = [
@@ -219,22 +225,27 @@ export async function ensureEscrowReady(
 }
 
 /**
- * Order a free (Dispenser) asset for a compute job on this node. The node checks that the
+ * Order a dataset or algorithm for a compute job on this node. The node checks that the
  * order's consumer is the node itself (env.consumerAddress) and that the provider fee it
  * signed in initializeCompute is the one used.
  */
-export async function orderFreeAssetForCompute(
+export async function orderAssetForCompute(
   signer: Signer,
   asset: any,
   initEntry: any,
   nodeConsumerAddress: string
 ): Promise<string> {
   if (initEntry?.validOrder) return initEntry.validOrder
-  if (asset?.accessDetails?.type !== 'free')
+  const type = asset?.accessDetails?.type
+  const templateId = asset?.accessDetails?.templateId
+  const name = asset?.metadata?.name || asset?.id
+  if (type !== 'free' && type !== 'fixed')
     throw new Error(
-      `${
-        asset?.metadata?.name || asset?.id
-      }: priced assets on a paid compute environment are not supported yet.`
+      `${name}: this kind of price is not supported on a paid compute environment.`
+    )
+  if (type === 'fixed' && templateId !== 2)
+    throw new Error(
+      `${name}: priced datasets with datatoken template 1 are not supported on a paid compute environment.`
     )
   const config = getOceanConfig(asset.chainId)
   const datatoken = new Datatoken(signer)
@@ -252,16 +263,49 @@ export async function orderFreeAssetForCompute(
     consumeMarketFeeToken: ethers.constants.AddressZero
   }
   const { providerFee } = initEntry
+  const orderParams = {
+    consumer: nodeConsumerAddress,
+    serviceIndex,
+    _providerFee: providerFee,
+    _consumeMarketFee: consumeMarketFee
+  }
 
-  if (asset.accessDetails?.templateId === 2) {
+  if (type === 'fixed') {
+    // What the exchange asks for 1 datatoken now: the price plus the OPC fee (no market fee).
+    const { baseTokenAmount } = await getFixedBuyPrice(
+      asset.accessDetails,
+      asset.chainId,
+      signer
+    )
+    const { baseToken } = asset.accessDetails
+    const decimals = Number(baseToken?.decimals ?? 18)
+    const units = ethers.utils.parseUnits(String(baseTokenAmount), decimals)
+    // The datatoken pulls the base token from the buyer, so the datatoken is the spender.
+    const erc20 = new ethers.Contract(baseToken.address, ERC20_ABI, signer)
+    const allowance = await erc20.allowance(accountId, datatokenAddress)
+    if (ethers.BigNumber.from(allowance).lt(units))
+      await (await erc20.approve(datatokenAddress, units)).wait()
+    const tx: any = await datatoken.buyFromFreAndOrder(
+      datatokenAddress,
+      orderParams,
+      {
+        exchangeContract: config.fixedRateExchangeAddress,
+        exchangeId: asset.accessDetails.addressOrId,
+        maxBaseTokenAmount: String(baseTokenAmount),
+        baseTokenAddress: baseToken.address,
+        baseTokenDecimals: decimals,
+        swapMarketFee: '0',
+        marketFeeAddress: ethers.constants.AddressZero
+      }
+    )
+    const r = await tx.wait()
+    return r?.transactionHash
+  }
+
+  if (templateId === 2) {
     const tx: any = await datatoken.buyFromDispenserAndOrder(
       datatokenAddress,
-      {
-        consumer: nodeConsumerAddress,
-        serviceIndex,
-        _providerFee: providerFee,
-        _consumeMarketFee: consumeMarketFee
-      },
+      orderParams,
       config.dispenserAddress
     )
     const r = await tx.wait()
@@ -379,4 +423,21 @@ export function paidJobCost(env: any):
   const pricePerMinute = paidPricePerMinute(env, fee)
   const minutes = Math.ceil(paidJobDuration(env) / 60)
   return { fee, pricePerMinute, minutes, maxAmount: pricePerMinute * minutes }
+}
+
+/**
+ * Order box totals on a paid environment: the dataset and algorithm prices (to their
+ * publishers) plus the escrow upper bound (to the node), merged by token. The balance check
+ * uses the result, so a wallet that has the price but not the escrow bound is told so.
+ */
+export function addToTotals(
+  totals: { value: string; symbol: string }[],
+  amount: number | string,
+  symbol: string
+): { value: string; symbol: string }[] {
+  const out = totals.map((t) => ({ ...t }))
+  const line = out.find((t) => t.symbol === symbol)
+  if (line) line.value = new Decimal(line.value || 0).add(amount).toString()
+  else out.push({ value: new Decimal(amount).toString(), symbol })
+  return out
 }

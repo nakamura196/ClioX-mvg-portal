@@ -15,11 +15,27 @@ jest.mock('@oceanprotocol/lib', () => ({
   Datatoken: jest.fn(),
   Dispenser: jest.fn()
 }))
-jest.mock('./ocean', () => ({ getOceanConfig: jest.fn() }))
+jest.mock('./ocean', () => ({
+  getOceanConfig: jest.fn(() => ({
+    fixedRateExchangeAddress: '0x80E63f73cAc60c1662f27D2DFd2EA834acddBaa8',
+    dispenserAddress: '0x2720d405ef7cDC8a2E2e5AeBC8883C99611d893C'
+  }))
+}))
+// What the exchange asks for 1 datatoken of the 10 JPYC dataset: 10 + 0.2 % OPC fee.
+jest.mock('./ocean/fixedRateExchange', () => ({
+  getFixedBuyPrice: jest.fn(async () => ({
+    baseTokenAmount: '10.02',
+    oceanFeeAmount: '0.02',
+    marketFeeAmount: '0',
+    consumeMarketFeeAmount: '0'
+  }))
+}))
 
 // Fake contracts: the escrow at ESCROW, the token everywhere else. Each records the
 // transactions sent, so a test can say exactly which steps ran.
 const ESCROW = '0x98307499910691aaA93A2D753A02ca5d908D3Cf7'
+const FRE = '0x80E63f73cAc60c1662f27D2DFd2EA834acddBaa8'
+const DT = '0x1111111111111111111111111111111111111111'
 const NODE = '0x8937149121566d44e8f0a321397B1baa114033f6'
 const PAYER = '0x05f174c45840f431d58dA24E7aCE6D107Da1C085'
 const sent: { fn: string; args: any[] }[] = []
@@ -55,8 +71,12 @@ jest.spyOn(ethers, 'Contract').mockImplementation(((address: string) =>
       }) as any)
 
 // eslint-disable-next-line import/first
+import { Datatoken } from '@oceanprotocol/lib'
+// eslint-disable-next-line import/first
 import {
+  addToTotals,
   buildPaidResourceRequest,
+  orderAssetForCompute,
   ensureEscrowReady,
   firstPaidFee,
   isPaidComputeEnv,
@@ -210,5 +230,113 @@ describe('ensureEscrowReady', () => {
     const [, , maxLocked, , counts] = sent[0].args
     expect(maxLocked.toString()).toBe(jpyc(10).toString())
     expect(counts.toString()).toBe('2')
+  })
+})
+
+describe('orderAssetForCompute: a priced dataset (fixed price, template 2)', () => {
+  const buyFromFreAndOrder = jest.fn(async () => ({
+    wait: async () => ({ transactionHash: '0xpriced' })
+  }))
+  const buyFromDispenserAndOrder = jest.fn()
+  beforeEach(() => {
+    sent.length = 0
+    buyFromFreAndOrder.mockClear()
+    ;(Datatoken as unknown as jest.Mock).mockImplementation(() => ({
+      buyFromFreAndOrder,
+      buyFromDispenserAndOrder
+    }))
+    state = {
+      available: ethers.constants.Zero,
+      allowance: ethers.constants.Zero
+    }
+  })
+  const priced = (templateId: number) => ({
+    id: 'did:op:priced',
+    chainId: SEPOLIA,
+    metadata: { name: 'Priced book' },
+    services: [{ id: 'compute-1', datatokenAddress: DT }],
+    accessDetails: {
+      type: 'fixed',
+      templateId,
+      price: '10',
+      addressOrId: '0xexchangeid',
+      datatoken: { address: DT },
+      baseToken: { address: JPYC, decimals: 18, symbol: 'JPYC' }
+    }
+  })
+  const initEntry = {
+    serviceId: 'compute-1',
+    providerFee: { providerFeeAmount: '0' }
+  }
+
+  it('lets the datatoken take the price plus the OPC fee, then buys and orders in one call', async () => {
+    const hash = await orderAssetForCompute(signer, priced(2), initEntry, NODE)
+    expect(hash).toBe('0xpriced')
+    expect(sent.map((s) => s.fn)).toEqual(['approve'])
+    expect(sent[0].args[0]).toBe(DT)
+    expect(sent[0].args[1].toString()).toBe(jpyc(10.02).toString())
+    const [dt, orderParams, freParams] = buyFromFreAndOrder.mock.calls[0] as any
+    expect(dt).toBe(DT)
+    // The node accepts the order only when its consumer is the node itself.
+    expect(orderParams.consumer).toBe(NODE)
+    expect(orderParams._providerFee).toBe(initEntry.providerFee)
+    expect(freParams).toMatchObject({
+      exchangeContract: FRE,
+      exchangeId: '0xexchangeid',
+      maxBaseTokenAmount: '10.02',
+      baseTokenAddress: JPYC,
+      baseTokenDecimals: 18
+    })
+  })
+
+  it('does not approve again when the datatoken may already take enough', async () => {
+    state.allowance = jpyc(20)
+    await orderAssetForCompute(signer, priced(2), initEntry, NODE)
+    expect(sent).toEqual([])
+    expect(buyFromFreAndOrder).toHaveBeenCalledTimes(1)
+  })
+
+  it('reuses a valid order without paying again', async () => {
+    const hash = await orderAssetForCompute(
+      signer,
+      priced(2),
+      { ...initEntry, validOrder: '0xold' },
+      NODE
+    )
+    expect(hash).toBe('0xold')
+    expect(buyFromFreAndOrder).not.toHaveBeenCalled()
+  })
+
+  it('refuses a priced template 1 dataset (two transactions, not built)', async () => {
+    await expect(
+      orderAssetForCompute(signer, priced(1), initEntry, NODE)
+    ).rejects.toThrow(/template 1/)
+    expect(sent).toEqual([])
+  })
+})
+
+describe('addToTotals: the order box adds the escrow bound to the dataset price', () => {
+  it('adds to the line with the same token', () => {
+    expect(
+      addToTotals(
+        [
+          { value: '10', symbol: 'JPYC' },
+          { value: '0', symbol: 'OCEAN' }
+        ],
+        5,
+        'JPYC'
+      )
+    ).toEqual([
+      { value: '15', symbol: 'JPYC' },
+      { value: '0', symbol: 'OCEAN' }
+    ])
+  })
+  it('adds a new line for another token, and leaves the input alone', () => {
+    const totals = [{ value: '10', symbol: 'OCEAN' }]
+    expect(addToTotals(totals, 5, 'JPYC')).toEqual([
+      { value: '10', symbol: 'OCEAN' },
+      { value: '5', symbol: 'JPYC' }
+    ])
+    expect(totals).toEqual([{ value: '10', symbol: 'OCEAN' }])
   })
 })

@@ -198,7 +198,8 @@
     "paidOrder": "データとアルゴリズムを注文しています（ウォレットで確認してください）…",
     "paidStart": "4/4: ジョブを開始します（ウォレットで署名してください）…",
     "perMinuteShort": "/分",
-    "paidSummary": "この環境の計算料: 1 分 {{price}} {{symbol}}、最長 {{minutes}} 分。開始時に最大 {{amount}} {{symbol}} をエスクローに預け、払うのは実際に動いた分だけです。"
+    "paidSummary": "この環境の計算料: 1 分 {{price}} {{symbol}}、最長 {{minutes}} 分。開始時に最大 {{amount}} {{symbol}} をエスクローに預け、払うのは実際に動いた分だけです。",
+    "paidTotal": "データとアルゴリズムの代金: {{prices}} {{symbol}}（注文のときに公開者へ支払います）。エスクローの最大 {{escrow}} {{symbol}} と合わせて、最大 {{total}} {{symbol}} が要ります。"
   },
   "buy": {
     "get": "取得する",

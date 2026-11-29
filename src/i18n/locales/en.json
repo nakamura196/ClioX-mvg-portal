@@ -201,7 +201,8 @@
     "paidOrder": "Ordering the dataset and the algorithm (confirm in your wallet)…",
     "paidStart": "Step 4/4: starting the job (sign in your wallet)…",
     "perMinuteShort": "/min",
-    "paidSummary": "Compute on this environment: {{price}} {{symbol}}/min, up to {{minutes}} min. Up to {{amount}} {{symbol}} is held in escrow when the job starts; you pay only the minutes it runs."
+    "paidSummary": "Compute on this environment: {{price}} {{symbol}}/min, up to {{minutes}} min. Up to {{amount}} {{symbol}} is held in escrow when the job starts; you pay only the minutes it runs.",
+    "paidTotal": "Dataset and algorithm prices: {{prices}} {{symbol}}, paid to their publishers when you order. With the escrow (up to {{escrow}} {{symbol}}) you need up to {{total}} {{symbol}} in total."
   },
   "buy": {
     "get": "Get",

@@ -83,7 +83,7 @@ import {
   paidPricePerMinute,
   initializePaidCompute,
   ensureEscrowReady,
-  orderFreeAssetForCompute,
+  orderAssetForCompute,
   startPaidCompute,
   tokenInfo
 } from '../../../../@utils/paidCompute' // [local patch]
@@ -307,6 +307,16 @@ export default function Compute({
       if (!selectedComputeEnv || !selectedComputeEnv.id)
         throw new Error(`Error getting compute environment!`)
 
+      // [local patch] Paid environment on Ocean Node 4.x: the node's initializeCompute
+      // needs the payment section, which startPaidJob sends. Here only the prices of the
+      // priced assets are needed (exchange price + OPC fee), so ask the exchange directly.
+      if (isPaidComputeEnv(selectedComputeEnv, asset.chainId)) {
+        const noProviderFee = { providerFeeAmount: '0' } as ProviderFees
+        await setDatasetPrice(noProviderFee)
+        await setAlgoPrice(noProviderFee)
+        return
+      }
+
       const initializedProvider = await initializeProviderForCompute(
         asset,
         selectedAlgorithmAsset,
@@ -518,13 +528,13 @@ export default function Compute({
     )
 
     setComputeStatusText(t('compute.paidOrder'))
-    const algoTx = await orderFreeAssetForCompute(
+    const algoTx = await orderAssetForCompute(
       signer,
       selectedAlgorithmAsset,
       quote.algorithm,
       env.consumerAddress
     )
-    const datasetTx = await orderFreeAssetForCompute(
+    const datasetTx = await orderAssetForCompute(
       signer,
       asset,
       quote.datasets[0],

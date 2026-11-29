@@ -1,4 +1,4 @@
-import { ReactElement, useEffect, useState } from 'react'
+import { ReactElement, useEffect, useMemo, useState } from 'react'
 import styles from './FormComputeDataset.module.css'
 import { Field, Form, FormikContextType, useFormikContext } from 'formik'
 import Input from '@shared/FormInput'
@@ -24,7 +24,7 @@ import { useAutomation } from '../../../../@context/Automation/AutomationProvide
 import TermsAndConditionsCheckbox from '../TermsAndConditionsCheckbox'
 import { useMarketMetadata } from '@context/MarketMetadata'
 import { useDemoSelected } from '@experiment/footprint/demoEnvs' // [prototype]
-import { paidJobCost } from '@utils/paidCompute' // [local patch]
+import { addToTotals, paidJobCost } from '@utils/paidCompute' // [local patch]
 import { useTranslation } from 'react-i18next'
 
 export default function FormStartCompute({
@@ -124,17 +124,18 @@ export default function FormStartCompute({
     (env) => env.id === values.computeEnv
   )
   const paidCost = paidJobCost(selectedEnv)
+  const paidSymbol = paidCost
+    ? approvedBaseTokens?.find(
+        (token) =>
+          token.address?.toLowerCase() === paidCost.fee.feeToken.toLowerCase()
+      )?.symbol || 'token'
+    : undefined
   const paidEnvSummary = paidCost
     ? t('compute.paidSummary', {
         price: paidCost.pricePerMinute,
         minutes: paidCost.minutes,
         amount: paidCost.maxAmount,
-        symbol:
-          approvedBaseTokens?.find(
-            (token) =>
-              token.address?.toLowerCase() ===
-              paidCost.fee.feeToken.toLowerCase()
-          )?.symbol || 'token'
+        symbol: paidSymbol
       })
     : undefined
 
@@ -313,30 +314,49 @@ export default function FormStartCompute({
     providerFeesSymbol
   ])
 
+  // [local patch] On a paid environment the wallet needs the asset prices (to their
+  // publishers) and the escrow upper bound (to the node). The balance check uses both.
+  const totalsToPay = useMemo(
+    () =>
+      paidCost
+        ? addToTotals(totalPrices, paidCost.maxAmount, paidSymbol)
+        : totalPrices,
+    [totalPrices, paidCost?.maxAmount, paidSymbol]
+  )
+  const paidAssetPrices = paidCost
+    ? totalPrices.find((p) => p.symbol === paidSymbol)?.value
+    : undefined
+  const paidTotalLine =
+    paidCost && Number(paidAssetPrices) > 0
+      ? t('compute.paidTotal', {
+          prices: paidAssetPrices,
+          escrow: paidCost.maxAmount,
+          total: totalsToPay.find((p) => p.symbol === paidSymbol)?.value,
+          symbol: paidSymbol
+        })
+      : undefined
+
   useEffect(() => {
-    totalPrices.forEach((price) => {
-      const balanceToUse = isAutomationEnabled ? automationBalance : balance
-
-      const baseTokenBalance = getApprovedTokenBalanceFromSymbol(
-        balanceToUse,
-        price.symbol
-      )
-      if (!baseTokenBalance) {
-        setIsBalanceSufficient(false)
-        return
-      }
-
-      // if one comparison of baseTokenBalance and token price comparison is false then the state will be false
-      setIsBalanceSufficient(
-        baseTokenBalance && compareAsBN(baseTokenBalance, `${price.value}`)
-      )
-    })
+    const balanceToUse = isAutomationEnabled ? automationBalance : balance
+    // [local patch] every line must be covered; before, the last line alone decided.
+    setIsBalanceSufficient(
+      totalsToPay.every((price) => {
+        if (!(Number(price.value) > 0)) return true
+        const baseTokenBalance = getApprovedTokenBalanceFromSymbol(
+          balanceToUse,
+          price.symbol
+        )
+        return (
+          !!baseTokenBalance && compareAsBN(baseTokenBalance, `${price.value}`)
+        )
+      })
+    )
   }, [
     balance,
     dtBalance,
     datasetSymbol,
     algorithmSymbol,
-    totalPrices,
+    totalsToPay,
     isAutomationEnabled,
     automationBalance
   ])
@@ -398,6 +418,7 @@ export default function FormStartCompute({
 
       {/* [local patch] paid environment (Ocean Node 4.x fees, paid through the Escrow) */}
       {paidEnvSummary && <p className={styles.paidSummary}>{paidEnvSummary}</p>}
+      {paidTotalLine && <p className={styles.paidSummary}>{paidTotalLine}</p>}
 
       <ButtonBuy
         action="compute"

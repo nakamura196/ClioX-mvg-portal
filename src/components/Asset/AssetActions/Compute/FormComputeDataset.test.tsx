@@ -74,7 +74,10 @@ const ddoListAlgorithms = [
   }
 ] as any
 
-async function renderBox(computeEnv: string) {
+async function renderBox(
+  computeEnv: string,
+  priced?: { datasetSymbol: string }
+) {
   render(
     <Formik
       initialValues={{ algorithm: 'did:op:algo', computeEnv }}
@@ -87,7 +90,10 @@ async function renderBox(computeEnv: string) {
         setSelectedAlgorithm={jest.fn()}
         isLoading={false}
         isComputeButtonDisabled={false}
-        hasPreviousOrder
+        hasPreviousOrder={!priced}
+        datasetSymbol={priced?.datasetSymbol}
+        algorithmSymbol={priced?.datasetSymbol}
+        providerFeesSymbol={priced?.datasetSymbol}
         hasDatatoken={false}
         dtBalance="0"
         assetType="dataset"
@@ -127,5 +133,29 @@ describe('order box with a paid environment', () => {
     expect(screen.queryByText(/held in escrow/)).not.toBeInTheDocument()
     // and still reads as free, so the check above is not passing on an empty box
     expect(document.body).toHaveTextContent(/for free/i)
+  })
+})
+
+describe('order box with a priced dataset on a paid environment', () => {
+  beforeEach(() => {
+    mockAssetValue.asset.accessDetails = { price: '10', isPurchasable: true }
+  })
+  afterEach(() => {
+    mockAssetValue.asset.accessDetails = { price: '0', isPurchasable: true }
+  })
+
+  it('shows the dataset price and the total with the escrow bound (10 + 5 = 15 JPYC)', async () => {
+    await renderBox(paidEnv.id, { datasetSymbol: 'JPYC' })
+    await waitFor(() =>
+      expect(document.body).toHaveTextContent(
+        /prices: 10 JPYC, paid to their publishers.*up to 15 JPYC in total/
+      )
+    )
+  })
+
+  it('a free dataset on the paid environment has no total line', async () => {
+    mockAssetValue.asset.accessDetails = { price: '0', isPurchasable: true }
+    await renderBox(paidEnv.id, { datasetSymbol: 'JPYC' })
+    expect(document.body).not.toHaveTextContent(/in total/)
   })
 })
