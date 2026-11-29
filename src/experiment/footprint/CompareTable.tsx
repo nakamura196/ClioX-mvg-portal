@@ -15,6 +15,8 @@ import {
   optionFootprint
 } from '@experiment/two-condition/lib/experiment'
 import TransactionFootprint from './TransactionFootprint'
+import { useMarketMetadata } from '@context/MarketMetadata'
+import { paidJobCost } from '@utils/paidCompute'
 import {
   getDemoComputeEnvs,
   isComputeDemo,
@@ -64,13 +66,16 @@ const R = {
     'Upper estimate for one job: 1 vCPU running for the maximum time. Bold = lowest in the column. — = cannot be established. Select a row to choose it in the order box and see where each figure comes from.',
     'ジョブ 1 件の上限の見積もり（1 vCPU が最長時間動いた場合）。太字は列で最小。— は算出不可。行を選ぶと右の欄でも選ばれ、各値の出どころが下に出ます。'
   ],
-  noData: ['no values registered', '値の登録なし']
+  noData: ['no values registered', '値の登録なし'],
+  costUnit: ['upper bound', '上限'],
+  free: ['free', '無料']
 }
 
 function RealCompareTable(): ReactElement {
   const { asset } = useAsset()
   const selected = useDemoSelected()
   const { i18n } = useTranslation('common')
+  const { approvedBaseTokens } = useMarketMetadata()
   const [envs, setEnvs] = useState<any[]>([])
   const endpoint =
     asset?.services?.[0]?.type === 'compute'
@@ -97,12 +102,23 @@ function RealCompareTable(): ReactElement {
     const entry = findRealEnv(env)
     const option = entry ? realOption(entry, seconds, 1) : undefined
     const f = option ? optionFootprint(option) : undefined
+    // 2026-11-28: the cost is what the portal will lock at the node's price (paidJobCost, the
+    // same number as the order box), not the fixed value in real-envs.json, which was 0 for
+    // every env so the paid env also showed 0.
+    const paid = paidJobCost(env)
+    const cost = paid ? paid.maxAmount : 0
+    const costUnit = paid
+      ? approvedBaseTokens?.find(
+          (tk) => tk.address.toLowerCase() === paid.fee.feeToken.toLowerCase()
+        )?.symbol || 'token'
+      : ''
     return {
       env,
       seconds,
       entry,
       option,
-      cost: option?.costUSD,
+      cost,
+      costUnit,
       energy: f?.facilityEnergy.value,
       water: f?.water.value,
       carbon: f?.carbon.value
@@ -124,6 +140,11 @@ function RealCompareTable(): ReactElement {
     </td>
   )
   const current = rows.find((r) => r.env.id === selected)
+  // Same text in the table and in the details below it
+  const costText = (r: { cost: number; costUnit: string }) =>
+    r.cost === 0
+      ? R.free[i]
+      : `≤ ${Number(r.cost.toPrecision(3))} ${r.costUnit}`
 
   return (
     <section className={styles.wrapper}>
@@ -136,7 +157,7 @@ function RealCompareTable(): ReactElement {
             <th>{L.location[i]}</th>
             <th className={styles.num}>
               {L.cost[i]}
-              <span className={styles.unit}>USD</span>
+              <span className={styles.unit}>{R.costUnit[i]}</span>
             </th>
             <th className={styles.num}>
               {L.energy[i]}
@@ -178,11 +199,7 @@ function RealCompareTable(): ReactElement {
                 <td className={styles.place}>
                   {r.option ? r.option.location[ja ? 'ja' : 'en'] : R.noData[i]}
                 </td>
-                {cell(
-                  r.cost,
-                  min.cost,
-                  r.cost === undefined ? '—' : r.cost.toFixed(2)
-                )}
+                {cell(r.cost, min.cost, costText(r))}
                 {cell(r.energy, min.energy, num(r.energy))}
                 {cell(r.water, min.water, num(r.water))}
                 {cell(r.carbon, min.carbon, num(r.carbon))}
@@ -197,6 +214,7 @@ function RealCompareTable(): ReactElement {
           option={current.option}
           dummy={current.entry.dummy}
           href={realReceiptHref(current.entry, current.seconds, 1)}
+          costText={costText(current)}
         />
       )}
     </section>

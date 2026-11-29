@@ -417,7 +417,14 @@ export async function getComputeJobs(
       tokenOrders.push(tokenOrder)
     )
   )
-  if (tokenOrders.length === 0) {
+  const ownEndpoint = asset?.services?.[0]?.serviceEndpoint
+  // [local patch] 2026-11-28: paid jobs on Ocean Node 4.x do create orders, but the node's job
+  // records carry no dataset DID (inputDID null), so the order-based path below drops every job
+  // and the asset page showed none. For an asset on our own node, always ask the node directly.
+  if (
+    tokenOrders.length === 0 ||
+    (asset && ownEndpoint && isLocalOceanNode(ownEndpoint))
+  ) {
     // 【重要】ジョブ一覧を「オンチェーンの注文」から組み立てる前提が、
     // 無償実行（freeStartCompute）では成り立たない。無償ジョブは注文を
     // 一切作らないため、ここで打ち切ると実行済みのジョブが画面に出ない。

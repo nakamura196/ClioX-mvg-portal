@@ -14,6 +14,7 @@ import ComputeEnvDetails from './ComputeEnvDetails'
 import { Fragment, useEffect } from 'react'
 import { setDemoSelected } from '@experiment/footprint/demoEnvs' // [prototype]
 import { useArchivistMode } from '@experiment/archivist/context' // [prototype]
+import { firstPaidFee, paidPricePerMinute } from '@utils/paidCompute' // [local patch]
 
 export default function ComputeEnvSelection({
   computeEnvs,
@@ -63,7 +64,7 @@ export default function ComputeEnvSelection({
                 />
                 <label
                   className={assetSelectionStyles.label}
-                  htmlFor={slugify(env.description || env.desc || env.id)}
+                  htmlFor={slugify(env.id)} // [local patch] must match the radio id, or clicking the name selects nothing
                   title={env.description || env.desc || env.id}
                 >
                   {/* 3.2.0 は description、3.1.3 は desc。両方見ないと id(ハッシュ)が出る。 */}
@@ -90,7 +91,18 @@ export default function ComputeEnvSelection({
                     )}
                   </Dotdotdot>
                   {/* [prototype] ?demo=1 の見本の環境は、左の比較表と同じ見本の費用を出す */}
-                  {(env as any).trialOption ? (
+                  {/* [local patch] Ocean Node 4.x paid environment: price from `fees` */}
+                  {firstPaidFee(env) ? (
+                    <span className={assetSelectionStyles.price}>
+                      {paidPricePerMinute(env, firstPaidFee(env))}{' '}
+                      {approvedBaseTokens?.find(
+                        (token) =>
+                          token.address?.toLowerCase() ===
+                          firstPaidFee(env).feeToken.toLowerCase()
+                      )?.symbol || 'token'}
+                      {t('compute.perMinuteShort')}
+                    </span>
+                  ) : (env as any).trialOption ? (
                     <span className={assetSelectionStyles.price}>
                       USD {(env as any).trialOption.costUSD.toFixed(2)}
                     </span>

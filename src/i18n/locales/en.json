@@ -192,7 +192,16 @@
       "Job finished": "Job finished",
       "Job stopped": "Job stopped",
       "Job ended": "Job ended"
-    }
+    },
+    "paidQuote": "Asking the node for the price…",
+    "paidCost": "This job reserves up to {{amount}} {{symbol}} ({{price}} {{symbol}}/min for up to {{minutes}} min). You pay only the minutes it actually runs; the rest stays in your escrow balance.",
+    "paidApprove": "Step 1/4: allow the escrow contract to take {{symbol}} (confirm in your wallet)…",
+    "paidDeposit": "Step 2/4: depositing {{symbol}} into the escrow (confirm in your wallet)…",
+    "paidAuthorize": "Step 3/4: allowing this node to reserve the cost (confirm in your wallet)…",
+    "paidOrder": "Ordering the dataset and the algorithm (confirm in your wallet)…",
+    "paidStart": "Step 4/4: starting the job (sign in your wallet)…",
+    "perMinuteShort": "/min",
+    "paidSummary": "Compute on this environment: {{price}} {{symbol}}/min, up to {{minutes}} min. Up to {{amount}} {{symbol}} is held in escrow when the job starts; you pay only the minutes it runs."
   },
   "buy": {
     "get": "Get",

@@ -40,3 +40,10 @@
 .warning {
   margin-bottom: var(--spacer);
 }
+
+/* [local patch] price line for a paid compute environment */
+.paidSummary {
+  margin: calc(var(--spacer) / 2) 0;
+  font-size: var(--font-size-small);
+  color: var(--color-secondary);
+}

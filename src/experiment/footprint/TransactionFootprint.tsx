@@ -63,7 +63,8 @@ export default function TransactionFootprint({
   option,
   sample,
   dummy,
-  href
+  href,
+  costText
 }: {
   option: TrialOption
   /** 受領書の画面で開く見本（例: t4a） */
@@ -72,6 +73,8 @@ export default function TransactionFootprint({
   dummy?: DummyInput[]
   /** Link for "View the calculation" (overrides sample) */
   href?: string
+  /** Cost as the node charges it (e.g. "≤ 5 JPYC"); overrides the fixed costUSD */
+  costText?: string
 }): ReactElement {
   const { i18n } = useTranslation('common')
   const ja = (i18n?.language || 'en').startsWith('ja')
@@ -131,7 +134,9 @@ export default function TransactionFootprint({
             : L.none[i]}
         </div>
         <div className={styles.label}>{L.cost[i]}</div>
-        <div className={styles.value}>USD {option.costUSD.toFixed(2)}</div>
+        <div className={styles.value}>
+          {costText ?? `USD ${option.costUSD.toFixed(2)}`}
+        </div>
         {qty(L.energy[i], f.facilityEnergy, 'kWh', isDummy.energy)}
         {qty(L.water[i], f.water, 'L', isDummy.water)}
         {qty(L.carbon[i], f.carbon, 'gCO2e', isDummy.carbon)}

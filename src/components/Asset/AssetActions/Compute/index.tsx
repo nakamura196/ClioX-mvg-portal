@@ -70,11 +70,23 @@ import { useAsset } from '@context/Asset'
 import WhitelistIndicator from './WhitelistIndicator'
 import { parseConsumerParameterValues } from '../ConsumerParameters'
 import { useAutomation } from '../../../../@context/Automation/AutomationProvider'
-import { Signer } from 'ethers'
+import { Signer, ethers } from 'ethers'
 import { useAccount } from 'wagmi'
 import { useMarketMetadata } from '@context/MarketMetadata'
 import { safeErrorMessage } from '../../../../@utils/safeError'
 import { startFreeCompute, isFreeAsset } from '../../../../@utils/freeCompute'
+import {
+  isPaidComputeEnv,
+  getPaidFeeTokens,
+  buildPaidResourceRequest,
+  paidJobDuration,
+  paidPricePerMinute,
+  initializePaidCompute,
+  ensureEscrowReady,
+  orderFreeAssetForCompute,
+  startPaidCompute,
+  tokenInfo
+} from '../../../../@utils/paidCompute' // [local patch]
 import {
   rememberJobAlgorithm,
   rememberJobDataset
@@ -455,6 +467,99 @@ export default function Compute({
     toast.error(errorMsg)
   }, [error])
 
+  // [local patch] Paid compute through the Escrow contract (Ocean Node 4.x).
+  async function startPaidJob(
+    computeAlgorithm: ComputeAlgorithm,
+    userCustomParameters: { dataServiceParams?: UserCustomParameters }
+  ): Promise<void> {
+    const env: any = selectedComputeEnv
+    const providerUrl = asset.services[0].serviceEndpoint
+    const fee = getPaidFeeTokens(env, asset.chainId)[0]
+    const resources = buildPaidResourceRequest(env)
+    const maxJobDuration = paidJobDuration(env)
+    const algoMeta = selectedAlgorithmAsset?.metadata?.algorithm
+
+    setComputeStatusText(t('compute.paidQuote'))
+    const quote = await initializePaidCompute(providerUrl, {
+      consumerAddress: accountId,
+      environment: env.id,
+      chainId: asset.chainId,
+      token: fee.feeToken,
+      maxJobDuration,
+      resources,
+      datasets: [{ documentId: asset.id, serviceId: asset.services[0].id }],
+      algorithm: {
+        documentId: computeAlgorithm.documentId,
+        serviceId: computeAlgorithm.serviceId,
+        meta: algoMeta
+      }
+    })
+    const { symbol, decimals } = await tokenInfo(signer, fee.feeToken)
+    const words = {
+      symbol,
+      amount: ethers.utils.formatUnits(quote.payment.amount, decimals),
+      price: paidPricePerMinute(env, fee, resources),
+      minutes: Math.ceil(maxJobDuration / 60)
+    }
+    LoggerInstance.log('[compute] paid quote', quote.payment)
+    toast.info(t('compute.paidCost', words), { autoClose: 15000 })
+
+    await ensureEscrowReady(signer, quote.payment, (step) =>
+      setComputeStatusText(
+        t(
+          step === 'approve'
+            ? 'compute.paidApprove'
+            : step === 'deposit'
+            ? 'compute.paidDeposit'
+            : 'compute.paidAuthorize',
+          words
+        )
+      )
+    )
+
+    setComputeStatusText(t('compute.paidOrder'))
+    const algoTx = await orderFreeAssetForCompute(
+      signer,
+      selectedAlgorithmAsset,
+      quote.algorithm,
+      env.consumerAddress
+    )
+    const datasetTx = await orderFreeAssetForCompute(
+      signer,
+      asset,
+      quote.datasets[0],
+      env.consumerAddress
+    )
+
+    setComputeStatusText(t('compute.paidStart'))
+    const response = await startPaidCompute(signer, providerUrl, {
+      environment: env.id,
+      chainId: asset.chainId,
+      token: fee.feeToken,
+      maxJobDuration,
+      resources,
+      datasets: [
+        {
+          documentId: asset.id,
+          serviceId: asset.services[0].id,
+          transferTxId: datasetTx,
+          userdata: userCustomParameters?.dataServiceParams
+        }
+      ],
+      algorithm: {
+        ...(computeAlgorithm as any),
+        transferTxId: algoTx,
+        meta: algoMeta
+      }
+    })
+    if (!response) throw new Error('Error starting compute job.')
+    LoggerInstance.log('[compute] paid startCompute response:', response)
+    rememberJobAlgorithm(response, selectedAlgorithmAsset?.id)
+    rememberJobDataset(response, asset?.id)
+    setIsOrdered(true)
+    setRefetchJobs(!refetchJobs)
+  }
+
   async function startJob(userCustomParameters: {
     dataServiceParams?: UserCustomParameters
     algoServiceParams?: UserCustomParameters
@@ -483,6 +588,15 @@ export default function Compute({
         throw new Error(
           'Dataset is not orderable in combination with selected algorithm.'
         )
+
+      // [local patch] Paid environment on Ocean Node 4.x: pay through the Escrow
+      // contract (src/@utils/paidCompute.ts). Decided by the environment, not the
+      // assets: a paid-only environment has no free section, so freeStartCompute
+      // would be refused there.
+      if (isPaidComputeEnv(selectedComputeEnv, asset.chainId)) {
+        await startPaidJob(computeAlgorithm, userCustomParameters)
+        return
+      }
 
       // 【無償資産の経路】
       // データセットとアルゴリズムがどちらも無償（Dispenser）なら、

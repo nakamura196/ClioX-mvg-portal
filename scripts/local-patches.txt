@@ -9,12 +9,17 @@ src/@types/next-i18next.d.ts
 src/components/Header/LanguageSwitcher.tsx
 src/components/Header/LanguageSwitcher.module.css
 
-# Ocean Node 4.x support (auth, endpoints, compute results, free compute)
+# Ocean Node 4.x support (auth, endpoints, compute results, free compute, paid compute via Escrow)
 src/@utils/oceanNodeAuth.ts
 src/@utils/oceanNodeEndpoints.ts
 src/@utils/computeResultFiles.ts
 src/@utils/computeResultFiles.test.ts
 src/@utils/freeCompute.ts
+src/@utils/paidCompute.ts
+src/@utils/paidCompute.test.ts
+src/@utils/computeJobs.test.ts
+src/components/@shared/FormInput/InputElement/ComputeEnvSelection/index.test.tsx
+src/components/Asset/AssetActions/Compute/FormComputeDataset.test.tsx
 src/@utils/jobAlgorithmMemory.ts
 
 # Error messages and token symbols shown to users

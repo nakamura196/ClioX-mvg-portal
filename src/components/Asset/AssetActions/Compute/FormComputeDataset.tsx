@@ -24,6 +24,8 @@ import { useAutomation } from '../../../../@context/Automation/AutomationProvide
 import TermsAndConditionsCheckbox from '../TermsAndConditionsCheckbox'
 import { useMarketMetadata } from '@context/MarketMetadata'
 import { useDemoSelected } from '@experiment/footprint/demoEnvs' // [prototype]
+import { paidJobCost } from '@utils/paidCompute' // [local patch]
+import { useTranslation } from 'react-i18next'
 
 export default function FormStartCompute({
   algorithms,
@@ -114,7 +116,27 @@ export default function FormStartCompute({
   }: FormikContextType<ComputeDatasetForm> = useFormikContext()
   const { asset, isAssetNetwork } = useAsset()
 
-  const { appConfig } = useMarketMetadata()
+  const { appConfig, approvedBaseTokens } = useMarketMetadata()
+  const { t } = useTranslation('common')
+
+  // [local patch] price line for a paid environment (Ocean Node 4.x `fees`)
+  const selectedEnv: any = computeEnvs?.find(
+    (env) => env.id === values.computeEnv
+  )
+  const paidCost = paidJobCost(selectedEnv)
+  const paidEnvSummary = paidCost
+    ? t('compute.paidSummary', {
+        price: paidCost.pricePerMinute,
+        minutes: paidCost.minutes,
+        amount: paidCost.maxAmount,
+        symbol:
+          approvedBaseTokens?.find(
+            (token) =>
+              token.address?.toLowerCase() ===
+              paidCost.fee.feeToken.toLowerCase()
+          )?.symbol || 'token'
+      })
+    : undefined
 
   const [datasetOrderPrice, setDatasetOrderPrice] = useState(
     asset?.accessDetails?.price
@@ -351,25 +373,31 @@ export default function FormStartCompute({
           isLoading={isLoading}
         />
       )}
-      <PriceOutput
-        hasPreviousOrder={hasPreviousOrder}
-        assetTimeout={assetTimeout}
-        hasPreviousOrderSelectedComputeAsset={
-          hasPreviousOrderSelectedComputeAsset
-        }
-        hasDatatoken={hasDatatoken}
-        selectedComputeAssetTimeout={selectedComputeAssetTimeout}
-        hasDatatokenSelectedComputeAsset={hasDatatokenSelectedComputeAsset}
-        algorithmConsumeDetails={selectedAlgorithmAsset?.accessDetails}
-        symbol={datasetSymbol}
-        algorithmSymbol={algorithmSymbol}
-        datasetOrderPrice={datasetOrderPrice}
-        algoOrderPrice={algoOrderPrice}
-        providerFeeAmount={providerFeeAmount}
-        providerFeesSymbol={providerFeesSymbol}
-        validUntil={validUntil}
-        totalPrices={totalPrices}
-      />
+      {/* [local patch] a paid environment's price is in paidEnvSummary; this box would say "free" */}
+      {!paidEnvSummary && (
+        <PriceOutput
+          hasPreviousOrder={hasPreviousOrder}
+          assetTimeout={assetTimeout}
+          hasPreviousOrderSelectedComputeAsset={
+            hasPreviousOrderSelectedComputeAsset
+          }
+          hasDatatoken={hasDatatoken}
+          selectedComputeAssetTimeout={selectedComputeAssetTimeout}
+          hasDatatokenSelectedComputeAsset={hasDatatokenSelectedComputeAsset}
+          algorithmConsumeDetails={selectedAlgorithmAsset?.accessDetails}
+          symbol={datasetSymbol}
+          algorithmSymbol={algorithmSymbol}
+          datasetOrderPrice={datasetOrderPrice}
+          algoOrderPrice={algoOrderPrice}
+          providerFeeAmount={providerFeeAmount}
+          providerFeesSymbol={providerFeesSymbol}
+          validUntil={validUntil}
+          totalPrices={totalPrices}
+        />
+      )}
+
+      {/* [local patch] paid environment (Ocean Node 4.x fees, paid through the Escrow) */}
+      {paidEnvSummary && <p className={styles.paidSummary}>{paidEnvSummary}</p>}
 
       <ButtonBuy
         action="compute"
@@ -407,7 +435,9 @@ export default function FormStartCompute({
           selectedAlgorithmAsset?.accessDetails?.isPurchasable
         }
         isSupportedOceanNetwork={isSupportedOceanNetwork}
-        hasProviderFee={providerFeeAmount && providerFeeAmount !== '0'}
+        hasProviderFee={
+          (providerFeeAmount && providerFeeAmount !== '0') || !!paidEnvSummary
+        }
         retry={retry}
         isAccountConnected={isConnected}
       />
