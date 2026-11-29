@@ -46,6 +46,14 @@ function sidebarEn(): DefaultTheme.Sidebar {
           },
           { text: 'Test money', link: '/developers/test-money' },
           {
+            text: 'Running a paid compute environment',
+            link: '/developers/paid-compute'
+          },
+          {
+            text: 'Removing an asset (status)',
+            link: '/developers/asset-status'
+          },
+          {
             text: 'Clio-X and a DSP connector',
             link: '/developers/dsp-connector'
           },
@@ -133,6 +141,14 @@ function sidebarJa(): DefaultTheme.Sidebar {
           { text: '分かっている問題', link: '/ja/developers/known-problems' },
           { text: '価格の通貨の決まり方', link: '/ja/developers/price-tokens' },
           { text: '試験用のお金', link: '/ja/developers/test-money' },
+          {
+            text: '有料の計算環境を動かす',
+            link: '/ja/developers/paid-compute'
+          },
+          {
+            text: '資産を消したいとき（状態）',
+            link: '/ja/developers/asset-status'
+          },
           {
             text: 'Clio-X と DSP コネクタ',
             link: '/ja/developers/dsp-connector'

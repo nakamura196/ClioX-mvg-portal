@@ -446,6 +446,26 @@ Checked on a local portal: after choosing the second account, the header showed 
 
 Before this fix, the workaround was: in the account menu press "Disconnect", choose the other account in MetaMask, then connect again and allow only that account.
 
+## Clicking an environment's name does not select it (fixed) {#kp-env-label-radio}
+
+**Where:** Clio-X (upstream code). **Status:** fixed and deployed on `deploy/hosting` in `7b17d224` (28 Nov 2026).
+
+In the list of compute environments on an asset page, clicking the environment's name selected nothing; only the small round button worked.
+The name's `<label htmlFor>` did not match the radio button's `id` (`src/components/@shared/FormInput/InputElement/ComputeEnvSelection/index.tsx`).
+We found it when our recording script clicked the name of the paid environment and the order box stayed on the previous one.
+The label now points at the radio button. Test: `ComputeEnvSelection/index.test.tsx` (fails on the old code).
+
+## Paid jobs do not appear under "Your Compute Jobs" (fixed) {#kp-paid-jobs-missing}
+
+**Where:** Clio-X (upstream code) with Ocean Node 4.2.0. **Status:** fixed and deployed on `deploy/hosting` in `7b17d224` (28 Nov 2026).
+
+After the first paid jobs from the portal finished, "Your Compute Jobs" on the asset page was empty, although the node had run and claimed them.
+A paid job creates orders, so the portal looked the jobs up through the orders and matched them by `inputDID`.
+Ocean Node 4.2.0 returns `inputDID: null` for these jobs, so every one was dropped (request made and response read on 28 Nov 2026).
+Free jobs were not affected, because they have no orders and take another path.
+`src/@utils/compute.ts` now asks our own node directly for jobs on an asset it hosts. Test: `src/@utils/computeJobs.test.ts`.
+How paid compute works: [Running a paid compute environment](/developers/paid-compute).
+
 ## Smaller things
 
 - Every page scrolled sideways by 8px on a phone (390px wide): the header's menu row bleeds by 1rem, more than the menu's padding at 480px and narrower. Cause in the portal's header (upstream). Fixed on `deploy/hosting` in `2b65e793`; checked on nine pages at 390px.
