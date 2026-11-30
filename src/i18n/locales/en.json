@@ -162,6 +162,8 @@
     "configurationLogs": "CONFIGURATION LOGS",
     "publishLogs": "PUBLISH LOGS",
     "jobId": "Job ID",
+    "unknownName": "(Name unknown)",
+    "noDid": "(No DID)",
     "columns": {
       "dataset": "Dataset",
       "network": "Network",

@@ -159,6 +159,8 @@
     "configurationLogs": "設定のログ",
     "publishLogs": "公開処理のログ",
     "jobId": "ジョブ ID",
+    "unknownName": "(名称不明)",
+    "noDid": "(DID なし)",
     "columns": {
       "dataset": "データセット",
       "network": "ネットワーク",

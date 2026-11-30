@@ -13,7 +13,7 @@ import { useCancelToken } from '@hooks/useCancelToken'
 import MetaItem from '../../../Asset/AssetContent/MetaItem'
 import { useMarketMetadata } from '@context/MarketMetadata'
 
-function Asset({
+export function Asset({
   title,
   symbol,
   did
@@ -22,10 +22,11 @@ function Asset({
   symbol: string
   did: string
 }) {
+  const { t } = useTranslation('common')
   return (
     <div className={styles.asset}>
       <h3 className={styles.assetTitle}>
-        {title || '(名称不明)'}{' '}
+        {title || t('compute.unknownName')}{' '}
         {/* Ocean Node 3.2.0 のジョブは algoDID を返さないことがある。
             無いまま描くと /asset/null へのリンクになるので、その場合は出さない。 */}
         {did && (
@@ -41,7 +42,7 @@ function Asset({
       </h3>
       <p className={styles.assetMeta}>
         {symbol && <span className={styles.assetMeta}> {`${symbol} | `}</span>}
-        <code className={styles.assetMeta}>{did || '(DID なし)'}</code>
+        <code className={styles.assetMeta}>{did || t('compute.noDid')}</code>
       </p>
     </div>
   )

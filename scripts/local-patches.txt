@@ -51,3 +51,6 @@ src/@utils/useCaseDids.test.ts
 # Green reward checker (2026-11-27): dev twin of the Worker POST /api/green-reward/quote
 src/pages/api/green-reward/quote.ts
 scripts/dev-green-reward.zsh
+
+# Job details placeholders follow the portal language (2026-11-29)
+src/components/Profile/History/ComputeJobs/Details.test.tsx
