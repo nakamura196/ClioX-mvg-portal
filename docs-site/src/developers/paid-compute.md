@@ -95,6 +95,29 @@ Upstream's portal (ocean.js 3.1.3) has no escrow support, so this fork added its
 The order box shows "≤ 5 JPYC" and explains the deposit; it never says "free" for a paid environment.
 Two problems found on the way are in [Known problems](/developers/known-problems#kp-env-label-radio).
 
+## A priced dataset: the publisher is paid too
+
+The steps above are for free datasets: the user pays only the node.
+Since 2026-11-29 (deploy/hosting `1097ea8b` and `f942202b`, live on cliox.ldas.jp) the same path can also order a dataset that has a fixed price, so the publisher is paid for each analysis.
+
+- Only fixed-price datasets with datatoken template 2 (the portal's own publish form makes these). The portal buys one datatoken from the exchange and orders in one transaction (`buyFromFreAndOrder`), with the node as the consumer. A template 1 dataset (what `ocean-cli` publishes) is refused, because its exchange lets only the publisher buy.
+- The price comes from the exchange and includes Ocean's 0.2 % fee: a 10 JPYC dataset costs 10.02 JPYC. The portal approves JPYC to the datatoken only if the allowance is short.
+- The order box adds a line (measured): "Dataset and algorithm prices: 10.02 JPYC, paid to their publishers when you order. With the escrow (up to 5 JPYC) you need up to 15.02 JPYC in total.", and the balance check now needs every line covered.
+
+Measured on 29 Nov 2026 (dataset ささやき竹草子, `did:op:1cea…9600`, 10 JPYC, published by 中村 `0x6E43…32C3`; user 田中; job `6c3279d3…7568`, OCR-Lite, 89 seconds, local portal):
+
+| Wallet         | JPYC before | after      | Change                                           |
+| -------------- | ----------- | ---------- | ------------------------------------------------ |
+| Publisher 中村 | 998,532.98  | 998,542.98 | +10.00 (the dataset's price)                     |
+| Node           | 17.964      | 19.96      | +1.996 (2 minutes × 99.8 %)                      |
+| User 田中      | 3,338.92    | 3,326.90   | −12.02 (10.02 for the dataset, 2.00 into escrow) |
+
+Order transaction [`0xb9980c59…`](https://eth-sepolia.blockscout.com/tx/0xb9980c597f9f810efa18e6b7fc35912790810ebd33e6db3cfc157912142bcf4c), claim [`0x771094d6…`](https://eth-sepolia.blockscout.com/tx/0x771094d6e92ec76019d4b5d65aff5ac9c369a0640162e8b25504ac7e865208a3). The result (7 pages, 132 lines of text) opened in the portal.
+
+**One purchase covers one hour, not one job.** An order stays valid for the dataset's service timeout (here 3600 seconds), and the node checks only that the order exists and is young enough; it does not mark an order as used (Ocean Node 4.2.0). So a second job within the hour reuses the order and the publisher is not paid again. The order box says so ("You bought this dataset already…"). A publisher who wants payment per job has to set a short timeout. This is Ocean's design, not a Clio-X choice.
+
+Also seen: `ocean-cli downloadJobResults` (9.2.1) on this job got a 500 from the node, with no reason in the node's log; the portal's download worked. Cause not found.
+
 ## What the result can contain
 
 A question that comes up: the dataset is seven page images that cannot be downloaded, so can the images come back inside the result?

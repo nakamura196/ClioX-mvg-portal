@@ -85,6 +85,16 @@ Ocean Node と Typesense を同時に起動すると、索引の保存先を作�
 （_“Error updating last indexed block: Not Found”_）。
 ノードを再起動すれば直ります。compose ファイルでは、Typesense の `/health` を最大 120 秒待ってからノードを起動するようにしました。
 
+## 利用期間が過ぎても、注文の欄に「購入済み」と出る（修正済み）
+
+**原因の場所:** 本家のポータル（`src/@utils/accessDetailsAndPricing.ts`）。**状態:** `deploy/hosting` の `f942202b` で修正し、2026-11-29 から本番に反映済み。
+
+値段の付いた資料は、1 回のジョブではなく、利用期間（試験用の資料では 1 時間）を買います。
+その 1 時間が過ぎた後も、注文の欄は「購入済み」と表示し、資料の代金（10.02 JPYC）を合計に入れていませんでした。
+原因: ポータルは `isOwned` では期間を正しく確かめていましたが、`validOrderTx` には期限の切れた注文も入れていました。注文の欄は `validOrderTx` を読みます。
+ジョブの開始には影響がありませんでした。ノードの `initializeCompute` は期限切れの注文を有効と返さないので、ポータルは買い直していました。間違っていたのは表示だけです。
+今は、注文が有効な間だけ `validOrderTx` を入れます。最初の購入の 1 時間が過ぎた後に、利用者のウォレット（田中）で localhost と cliox.ldas.jp を確かめ、「Dataset and algorithm prices: 10.02 JPYC … up to 15.02 JPYC in total」と出ることを見ました。
+
 ## 計算ジョブには、資料の先頭のファイルしか渡らない
 
 **原因:** Ocean Node 4.2.0。**状態:** 1 つの圧縮ファイルにまとめて回避。

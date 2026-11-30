@@ -86,6 +86,16 @@ If Ocean Node starts together with Typesense, it can fail to create its collecti
 (_“Error updating last indexed block: Not Found”_).
 Restarting the node fixes it. Our compose file now waits for Typesense `/health` (up to 120 s) before starting the node.
 
+## The order box says "already bought" after the access period has ended (fixed)
+
+**Where:** upstream portal (`src/@utils/accessDetailsAndPricing.ts`). **Status:** fixed on `deploy/hosting` in `f942202b`, live since 2026-11-29.
+
+A priced dataset is bought for its access period (1 hour for our trial dataset), not for one job.
+After that hour, the order box still said the dataset was already bought, and left its price (10.02 JPYC) out of the total.
+The cause: the portal checked the period correctly for `isOwned`, but filled `validOrderTx` from any past order, even an expired one. The order box reads `validOrderTx`.
+Starting the job was not affected: the node's `initializeCompute` returns no valid order for an expired one, so the portal bought again. Only the display was wrong.
+`validOrderTx` is now set only while the order is valid. Checked on localhost and on cliox.ldas.jp with the consumer wallet (田中) after the 1-hour period of the first purchase had passed: the box shows "Dataset and algorithm prices: 10.02 JPYC … up to 15.02 JPYC in total".
+
 ## A job receives only the first file of an asset
 
 **Where:** Ocean Node 4.2.0. **Status:** worked around by publishing one archive.
