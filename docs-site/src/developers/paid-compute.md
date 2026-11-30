@@ -28,7 +28,7 @@ Job `4054738d…` (the one in the Japanese video, user 田中 `0x05f1…C085`, 2
 | Claim after the job | [`0xd6552e7c…8943`](https://eth-sepolia.blockscout.com/tx/0xd6552e7c61d622e4106abecdde87959145a77c56ef5a746f4a238fd62aae8943) (`claimLocksAndWithdraw`, 03:01:00 UTC) | node wallet | 1.996 JPYC to the node, 0.004 JPYC to Ocean's fee collector `0x0Ee8…7250` |
 
 The job ran for 111 seconds. Time is counted in whole minutes, so 2 minutes = 2 JPYC were charged.
-The other 3 JPYC went back to 田中's escrow balance, where they can pay for the next job or be withdrawn.
+The other 3 JPYC went back to 田中's escrow balance, where they can pay for the next job or be [withdrawn](#withdraw).
 
 The same split (1.996 + 0.004) appeared on every paid job we ran: the CLI test of 28 Nov (claim `0xec4ae8d7…ac8a`), the two browser runs with MetaMask (`0x51d6f8bb…bf56`, `0xd47bf0e4…de31`), the first video take (`0x8b2eed66…62b8`) and the English video (job `aa0b5651…`, 106 seconds, claim `0xef299e42…dfea`).
 
@@ -162,6 +162,23 @@ The result (outputs.tar, 210.5 KB, 7 of 7 images, 185 lines) opened in the porta
 The green reward quote for this job: mdx 114.18 mg, place B 6.76 mg, so 107.42 PLAY (not claimed).
 The first try failed before the job because of a stale public RPC ([Known problems](/developers/known-problems#kp-dispense-race)); it is fixed in portal commit `fe558b04`.
 Both commits are live on cliox.ldas.jp since 30 Nov 2026 (Version `5ffd0f2e`).
+
+## Getting the rest back {#withdraw}
+
+What the node does not claim stays in the user's escrow balance as "available".
+It pays for the next paid job without a new deposit, or the user can take it back to the wallet.
+Until 30 Nov 2026 the portal had no screen for this; only a script kept with the tutorial videos could withdraw (`ch12-escrow-reset.mjs`, not in this repository).
+
+Since portal commit `68655094` (live on cliox.ldas.jp since 30 Nov 2026, Version `5b7502a9`), the **profile page** shows a box "Compute deposit (escrow)":
+
+- **On anyone's profile:** "available X JPYC", "held for running jobs Y JPYC" while a job is running, and a link to the escrow's records on Blockscout. These are public chain records, like the green reward line. The box is not shown when both are 0.
+- **On your own profile (the connected wallet is the profile's address):** a button "Withdraw X JPYC to my wallet". If the wallet is on another network, the button asks to switch to Sepolia first.
+- **What the button sends:** one `withdraw([token], [amount])` to the Escrow ([`0x9830…3Cf7`](https://eth-sepolia.blockscout.com/address/0x98307499910691aaA93A2D753A02ca5d908D3Cf7)), signed in the wallet. The amount is the whole available balance, read again just before sending, so a job that started in the meantime and locked part of it does not make the withdraw fail. The locked part is never withdrawn; the node claims or releases it.
+
+Code: `src/@utils/escrowFunds.ts` (with tests), `src/components/Profile/Header/EscrowFunds.tsx`. The escrow address and its token are kept in the portal per chain, because the node names the escrow only in a compute quote, and the profile has none.
+
+Measured on 30 Nov 2026: after the place B job above (2.5 JPYC locked, 1 JPYC charged), 田中's profile showed "available 1.5 JPYC".
+The button sent [`0x4afe5bc2…`](https://eth-sepolia.blockscout.com/tx/0x4afe5bc2dcc486a3afae6f96a9362b95043a43cf501731f1758f55723e48461f) (block 12,245,905); afterwards `getUserFunds` returned 0 available and 0 locked, and the box disappeared.
 
 ## Limits of what we checked
 
