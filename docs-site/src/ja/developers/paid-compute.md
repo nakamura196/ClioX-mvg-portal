@@ -8,7 +8,7 @@
 このページは、ノードの運営者向けです。支払いの仕組み、環境の設定、実際のジョブで測った値を書きます。
 使う人の側の手順は、動画と、本「[Clio-X の使い方](https://tech.ldas.jp/ja/books/cliox-guide/compute-run/)」の 12 章にあります。
 
-<iframe width="560" height="315" src="https://www.youtube-nocookie.com/embed/ix2PE98VQ-U" title="分析を依頼し、結果を受け取る" frameborder="0" allowfullscreen style="max-width:100%"></iframe>
+<iframe width="560" height="315" src="https://www.youtube-nocookie.com/embed/VWwBPe1L8h8" title="分析を依頼し、結果を受け取る" frameborder="0" allowfullscreen style="max-width:100%"></iframe>
 
 ## ひとことで
 
