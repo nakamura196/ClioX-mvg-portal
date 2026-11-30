@@ -487,6 +487,14 @@ Free jobs were not affected, because they have no orders and take another path.
 `src/@utils/compute.ts` now asks our own node directly for jobs on an asset it hosts. Test: `src/@utils/computeJobs.test.ts`.
 How paid compute works: [Running a paid compute environment](/developers/paid-compute).
 
+## A free dataset's order fails with "Not enough datatokens to start Order" (fixed) {#kp-dispense-race}
+
+**Where:** our hosting (a public RPC) with Clio-X's paid compute path. **Status:** fixed in portal commit `fe558b04` on `deploy/hosting`, live on cliox.ldas.jp since 30 Nov 2026 (Version `5ffd0f2e`).
+
+On 30 Nov 2026 a paid job as 田中 stopped before it started. The portal had taken the free datatoken from the dispenser (tx `0x932f62c5…`, mined in block 12242207), then the gas estimate of `startOrder` reverted with "Not enough datatokens to start Order".
+The token had arrived; the public RPC (publicnode) answered the estimate from a block before the dispense. No JPYC moved. The same run went through on the second try.
+`orderAssetForCompute` in `src/@utils/paidCompute.ts` now reads the datatoken balance after the dispense and waits until it shows 1 (up to 20 reads, 3 s apart) before `startOrder`. Test: `waitForBalance` in `src/@utils/paidCompute.test.ts`.
+
 ## The profile's "Sales" number stays 0 {#kp-sales-zero}
 
 **Where:** Clio-X portal (upstream code) with Ocean Node. **Status:** cause found, not fixed.

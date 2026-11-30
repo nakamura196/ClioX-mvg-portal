@@ -487,6 +487,14 @@ Ocean Node 4.2.0 はこれらのジョブに `inputDID: null` を返すので、
 `src/@utils/compute.ts` は、自分のノードにある資料なら、ノードに直接ジョブを尋ねるようにしました。試験: `src/@utils/computeJobs.test.ts`。
 有料の計算の仕組み: [有料の計算環境を動かす](/ja/developers/paid-compute)。
 
+## 無料のデータセットの注文が「Not enough datatokens to start Order」で止まる（修正済み） {#kp-dispense-race}
+
+**原因の場所:** こちらのホスティング（公開の RPC）と、Clio-X の有料計算の処理。**状態:** `deploy/hosting` のポータルのコミット `fe558b04` で修正し、2026-11-30 から cliox.ldas.jp に反映済み（Version `5ffd0f2e`）。
+
+2026-11-30、田中さんの有料ジョブが始まる前に止まりました。ポータルは無料の利用権トークンを受け取り（tx `0x932f62c5…`、ブロック 12242207 で確定）、続く `startOrder` のガスの見積もりが「Not enough datatokens to start Order」（利用権トークンが足りない）で失敗しました。
+トークンは届いていました。公開の RPC（publicnode）が、受け取りより前のブロックの状態で見積もりに答えたためです。JPYC は動いていません。同じ操作は 2 回目で通りました。
+`src/@utils/paidCompute.ts` の `orderAssetForCompute` は、受け取りの後にトークンの残高を読み、1 になるまで待ってから（3 秒おきに最大 20 回）`startOrder` を送るようにしました。テストは `src/@utils/paidCompute.test.ts` の `waitForBalance`。
+
 ## プロフィールの「販売数」が 0 のまま {#kp-sales-zero}
 
 **原因の場所:** Clio-X（本家のコード）と Ocean Node の組み合わせ。**状態:** 原因は分かった。未修正。
