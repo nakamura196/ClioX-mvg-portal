@@ -253,6 +253,17 @@ Ocean Node 4.x はジョブの成果物を `outputs.tar` 1 つ（とログ 3 つ
 ポータルの日本語表示（`/ja/…`、右上の「EN / 日本語」）に切り替えても、この 2 ページの「Compute Jobs」「No visualization data available」「Clear Data」などは英語のまま出ます。
 `src/components/TextAnalysis/` と `ChatbotUnified/`・`ChatbotTrial/` の文言が、`src/i18n/locales/{en,ja}.json` を通っていないためです。資料のページ（計算ジョブの状態など）は訳されています。
 
+## ジョブの詳細で、英語表示でも「(名称不明)」「(DID なし)」と出る（修正済み）
+
+**原因の場所:** Ocean Node 4.x に合わせたこちらの手直し（プロフィールのジョブの詳細）。**状況:** `deploy/hosting` の `c6812a11` で修正し、本番に反映済み（ポータルの版 `b8108290`、2026-11-29）。
+
+Ocean Node 3.2/4.x は、ジョブの状態にアルゴリズムの DID（`algoDID`）を含めないことが多くあります。
+そのときポータルは、ジョブを始めたときにブラウザに控えた DID で補います（`src/@utils/jobAlgorithmMemory.ts`）。
+別のブラウザや端末で開いたジョブには控えが無いので、名前と DID を出せません。
+その場合の表示「(名称不明)」「(DID なし)」が `src/components/Profile/History/ComputeJobs/Details.tsx` に日本語で直接書かれていたため、英語表示のポータルでも日本語で出ていました。
+2026-11-29、英語版の ch12 の動画を撮るときに見つかりました。
+訳語の辞書（`compute.unknownName`・`compute.noDid`）から出すように直しました。英語では「(Name unknown)」「(No DID)」、日本語は変わりません。
+
 ## カタログに、このポータルからは使えない資料が並ぶ
 
 **原因:** Ocean（ノードがチェーン上のすべての資料を集める）と Clio-X のポータル（それを全部並べていた）。**状態:** `proto/paper-fig` の `e3c63f7f` で修正済み。2026-11-25 から cliox.ldas.jp に反映（`deploy/cf-paper-fig`、`cd07f8bc`）。`deploy/hosting` にはまだ入っていません。

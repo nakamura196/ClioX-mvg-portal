@@ -254,6 +254,17 @@ On 2026-09-30 it was set to `300` (deploy/hosting `4ccc0598`); after the redeplo
 With the portal switched to Japanese (`/ja/…`, or "EN / 日本語" at the top right), these two pages still show "Compute Jobs", "No visualization data available", "Clear Data" and so on in English.
 The text in `src/components/TextAnalysis/`, `ChatbotUnified/` and `ChatbotTrial/` does not go through `src/i18n/locales/{en,ja}.json`. The asset page (including job status) is translated.
 
+## Job details show "(名称不明)" / "(DID なし)" in English (fixed)
+
+**Where:** our local patch for Ocean Node 4.x (the job details on the profile). **Status:** fixed and deployed on `deploy/hosting` in `c6812a11` (portal version `b8108290`, 2026-11-29).
+
+Ocean Node 3.2/4.x often leaves out the algorithm DID (`algoDID`) in the job status.
+The portal then falls back to the DID it noted in the browser when the job was started (`src/@utils/jobAlgorithmMemory.ts`).
+A job opened in another browser or device has no such note, so the name and the DID cannot be shown.
+For that case the placeholders "(名称不明)" and "(DID なし)" were written in Japanese in `src/components/Profile/History/ComputeJobs/Details.tsx`, so they also appeared in the English portal.
+Seen on 2026-11-29 while recording the English ch12 video.
+They now come from the string dictionary (`compute.unknownName`, `compute.noDid`): "(Name unknown)" / "(No DID)" in English, unchanged in Japanese.
+
 ## The catalogue lists assets nobody can use from this portal
 
 **Where:** Ocean (the node indexes every asset on the chain) and the Clio-X portal (it listed them all). **Status:** fixed on `proto/paper-fig` in `e3c63f7f`; live on cliox.ldas.jp since 2026-11-25 (`deploy/cf-paper-fig`, `cd07f8bc`). Not yet on `deploy/hosting`.
