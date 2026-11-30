@@ -18,6 +18,10 @@ function sidebarEn(): DefaultTheme.Sidebar {
             link: '/archivists/on-and-off-chain'
           },
           {
+            text: 'Where do I see what my dataset earned?',
+            link: '/archivists/income'
+          },
+          {
             text: 'When the publishing service closes',
             link: '/archivists/when-a-node-closes'
           },
@@ -48,6 +52,10 @@ function sidebarEn(): DefaultTheme.Sidebar {
           {
             text: 'Running a paid compute environment',
             link: '/developers/paid-compute'
+          },
+          {
+            text: 'How the Income tab is built',
+            link: '/developers/publisher-income'
           },
           {
             text: 'Removing an asset (status)',
@@ -121,6 +129,10 @@ function sidebarJa(): DefaultTheme.Sidebar {
             link: '/ja/archivists/on-and-off-chain'
           },
           {
+            text: '自分の資料がいくら稼いだかを見る',
+            link: '/ja/archivists/income'
+          },
+          {
             text: '登録に使ったサービスが無くなったとき',
             link: '/ja/archivists/when-a-node-closes'
           },
@@ -144,6 +156,10 @@ function sidebarJa(): DefaultTheme.Sidebar {
           {
             text: '有料の計算環境を動かす',
             link: '/ja/developers/paid-compute'
+          },
+          {
+            text: '「収入」タブの作り',
+            link: '/ja/developers/publisher-income'
           },
           {
             text: '資産を消したいとき（状態）',

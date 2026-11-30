@@ -487,6 +487,15 @@ Ocean Node 4.2.0 はこれらのジョブに `inputDID: null` を返すので、
 `src/@utils/compute.ts` は、自分のノードにある資料なら、ノードに直接ジョブを尋ねるようにしました。試験: `src/@utils/computeJobs.test.ts`。
 有料の計算の仕組み: [有料の計算環境を動かす](/ja/developers/paid-compute)。
 
+## プロフィールの「販売数」が 0 のまま {#kp-sales-zero}
+
+**原因の場所:** Clio-X（本家のコード）と Ocean Node の組み合わせ。**状態:** 原因は分かった。未修正。
+
+プロフィールの上の「販売数」が、中村（`0x6E43…32C3`）で 0 と出ます。2026-11-30 の時点で、値段の付いた注文は 8 件ありました。
+`getUserSales`（`src/@utils/aquarius/index.ts`）は、Aquarius の Elasticsearch の集計（aggregation）から `totalOrders` を読みます。
+Ocean Node にはこの集計がありません。注文の数は、資産ごとの `indexedMetadata.stats[].orders` に入っています（ささやき竹草子では 3）。
+[「収入」タブ](/ja/developers/publisher-income)はこの数を使わず、subgraph から注文を読みます。
+
 ## 小さなこと
 
 - スマートフォンの幅（390px）で、どのページも 8px 横にずれて動いた。ヘッダーのメニュー行が画面の端まで 1rem はみ出す作りで、480px 以下ではメニューの余白のほうが狭いため。原因はポータルのヘッダー（upstream）。`deploy/hosting` の `2b65e793` で修正し、390px で 9 ページを確かめた。

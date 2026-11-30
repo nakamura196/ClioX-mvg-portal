@@ -487,6 +487,15 @@ Free jobs were not affected, because they have no orders and take another path.
 `src/@utils/compute.ts` now asks our own node directly for jobs on an asset it hosts. Test: `src/@utils/computeJobs.test.ts`.
 How paid compute works: [Running a paid compute environment](/developers/paid-compute).
 
+## The profile's "Sales" number stays 0 {#kp-sales-zero}
+
+**Where:** Clio-X portal (upstream code) with Ocean Node. **Status:** cause found, not fixed.
+
+The "Sales" number at the top of a profile shows 0 for 中村 (`0x6E43…32C3`), who had 8 paid orders on 30 Nov 2026.
+`getUserSales` (`src/@utils/aquarius/index.ts`) reads `totalOrders` from an Elasticsearch aggregation of Aquarius.
+Ocean Node has no such aggregation; it keeps the counts in each asset's `indexedMetadata.stats[].orders` (3 for ささやき竹草子).
+The [Income tab](/developers/publisher-income) does not use this number; it reads the orders from the subgraph.
+
 ## Smaller things
 
 - Every page scrolled sideways by 8px on a phone (390px wide): the header's menu row bleeds by 1rem, more than the menu's padding at 480px and narrower. Cause in the portal's header (upstream). Fixed on `deploy/hosting` in `2b65e793`; checked on nine pages at 390px.
