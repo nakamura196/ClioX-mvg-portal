@@ -17,6 +17,7 @@ import {
 import TransactionFootprint from './TransactionFootprint'
 import { useMarketMetadata } from '@context/MarketMetadata'
 import { paidJobCost } from '@utils/paidCompute'
+import { estimateSeconds } from './lib/jobSeconds'
 import {
   getDemoComputeEnvs,
   isComputeDemo,
@@ -63,8 +64,8 @@ function minOf(values: (number | undefined)[]): number | undefined {
 const R = {
   heading: ['Compare where to run', 'どこで計算するかを比べる'],
   note: [
-    'Upper estimate for one job: 1 vCPU running for the maximum time. Bold = lowest in the column. — = cannot be established. Select a row to choose it in the order box and see where each figure comes from.',
-    'ジョブ 1 件の上限の見積もり（1 vCPU が最長時間動いた場合）。太字は列で最小。— は算出不可。行を選ぶと右の欄でも選ばれ、各値の出どころが下に出ます。'
+    'Upper estimate for one job: 1 vCPU running for the maximum time (on a paid environment, the 5 minutes the portal orders and pays in advance). Bold = lowest in the column. — = cannot be established. Select a row to choose it in the order box and see where each figure comes from.',
+    'ジョブ 1 件の上限の見積もり（1 vCPU が最長時間動いた場合。有料の環境では、ポータルが注文して先に預ける 5 分）。太字は列で最小。— は算出不可。行を選ぶと右の欄でも選ばれ、各値の出どころが下に出ます。'
   ],
   noData: ['no values registered', '値の登録なし'],
   costUnit: ['upper bound', '上限'],
@@ -98,7 +99,7 @@ function RealCompareTable(): ReactElement {
   const i = ja ? 1 : 0
 
   const rows = envs.map((env) => {
-    const seconds = env.maxJobDuration || 0
+    const seconds = estimateSeconds(env, env.maxJobDuration || 0)
     const entry = findRealEnv(env)
     const option = entry ? realOption(entry, seconds, 1) : undefined
     const f = option ? optionFootprint(option) : undefined

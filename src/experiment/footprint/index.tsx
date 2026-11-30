@@ -7,6 +7,7 @@ import {
   formatGCO2e,
   DataQuality
 } from './lib/computeFootprint'
+import { estimateSeconds } from './lib/jobSeconds'
 
 // 【重要】ラベルを日本語で直書きしていたため、英語 UI でも日本語が出ていた。
 // Victoria(UBC)向けのデモで露見(2026-08-12)。辞書は i18n の JSON に載せるのが
@@ -133,7 +134,14 @@ export default function ComputeFootprint({
   const t = useL()
   const { i18n } = useTranslation('common')
   const ja = (i18n?.language || 'en').startsWith('ja')
-  const fp = computeFootprint(computeEnv, durationSeconds, pue, { cpuCount })
+  // 2026-11-30: a paid job runs for the duration the portal orders, not the env's upper
+  // bound, so the footprint uses the same minutes as the cost (lib/jobSeconds.ts).
+  const fp = computeFootprint(
+    computeEnv,
+    estimateSeconds(computeEnv, durationSeconds),
+    pue,
+    { cpuCount }
+  )
   const loc = fp.location
 
   return (
