@@ -82,7 +82,8 @@ import {
   isPaidComputeEnv,
   paidJobCost,
   paidJobDuration,
-  paidPricePerMinute
+  paidPricePerMinute,
+  waitForBalance
 } from './paidCompute'
 
 const signer = { getAddress: async () => PAYER } as any
@@ -338,5 +339,39 @@ describe('addToTotals: the order box adds the escrow bound to the dataset price'
       { value: '5', symbol: 'JPYC' }
     ])
     expect(totals).toEqual([{ value: '10', symbol: 'OCEAN' }])
+  })
+})
+
+// 2026-11-30: the dispense tx was mined (block 12242207), but the public RPC answered
+// startOrder's gas estimate from an older block and it reverted "Not enough datatokens
+// to start Order". So after the dispense the portal waits until the balance shows.
+describe('waitForBalance', () => {
+  const noSleep = jest.fn(async () => undefined)
+
+  it('keeps reading until the balance reaches the minimum', async () => {
+    const reads = ['0', '0', '1000000000000000000']
+    const read = jest.fn(async () => ethers.BigNumber.from(reads.shift()))
+    await expect(
+      waitForBalance(read, ethers.utils.parseEther('1'), { sleep: noSleep })
+    ).resolves.toBe(true)
+    expect(read).toHaveBeenCalledTimes(3)
+  })
+
+  it('gives up after the last try and lets the caller go on', async () => {
+    const read = jest.fn(async () => ethers.BigNumber.from(0))
+    await expect(
+      waitForBalance(read, 1, { tries: 4, sleep: noSleep })
+    ).resolves.toBe(false)
+    expect(read).toHaveBeenCalledTimes(4)
+  })
+
+  it('treats a failed read as not yet', async () => {
+    const read = jest
+      .fn()
+      .mockRejectedValueOnce(new Error('rpc'))
+      .mockResolvedValueOnce(ethers.BigNumber.from(1))
+    await expect(waitForBalance(read, 1, { sleep: noSleep })).resolves.toBe(
+      true
+    )
   })
 })

@@ -44,8 +44,40 @@ const ERC20_ABI = [
   'function approve(address spender, uint256 amount) returns (bool)',
   'function allowance(address owner, address spender) view returns (uint256)',
   'function decimals() view returns (uint8)',
-  'function symbol() view returns (string)'
+  'function symbol() view returns (string)',
+  'function balanceOf(address owner) view returns (uint256)'
 ]
+
+/**
+ * Read a balance until it reaches `min` (true), or give up after `tries` reads (false).
+ * A failed read counts as "not yet". Used after the template-1 dispense: the tx is
+ * mined, but a public RPC can still answer from an older block, and startOrder's gas
+ * estimate then reverts "Not enough datatokens to start Order" (seen 2026-11-30).
+ */
+export async function waitForBalance(
+  read: () => Promise<ethers.BigNumberish>,
+  min: ethers.BigNumberish,
+  {
+    tries = 20,
+    delayMs = 3000,
+    sleep = (ms: number) =>
+      new Promise<void>((resolve) => setTimeout(resolve, ms))
+  }: {
+    tries?: number
+    delayMs?: number
+    sleep?: (ms: number) => Promise<void>
+  } = {}
+): Promise<boolean> {
+  for (let i = 0; i < tries; i++) {
+    try {
+      if (ethers.BigNumber.from(await read()).gte(min)) return true
+    } catch {
+      // not yet
+    }
+    if (i < tries - 1) await sleep(delayMs)
+  }
+  return false
+}
 
 export interface PaidFeeToken {
   feeToken: string
@@ -319,6 +351,12 @@ export async function orderAssetForCompute(
   )
   // Wait for the datatoken before ordering, or startOrder reverts on Sepolia.
   if (typeof dispenseTx?.wait === 'function') await dispenseTx.wait()
+  // ...and until the RPC shows it: a mined tx is not yet seen by every node of a public RPC.
+  const dt = new ethers.Contract(datatokenAddress, ERC20_ABI, signer)
+  await waitForBalance(
+    () => dt.balanceOf(accountId),
+    ethers.utils.parseEther('1')
+  )
   const tx: any = await datatoken.startOrder(
     datatokenAddress,
     nodeConsumerAddress,
