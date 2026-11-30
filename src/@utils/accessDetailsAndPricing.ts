@@ -84,7 +84,7 @@ const tokenPriceQuery = gql`
   }
 `
 
-function getAccessDetailsFromTokenPrice(
+export function getAccessDetailsFromTokenPrice(
   tokenPrice: TokenPrice,
   timeout?: number
 ): AccessDetails {
@@ -112,8 +112,13 @@ function getAccessDetailsFromTokenPrice(
     // asset is owned if there is an order and asset has timeout 0 (forever) or if the condition is valid
     accessDetails.isOwned =
       timeout === 0 || Date.now() / 1000 - order?.createdTimestamp < timeout
-    // the last valid order should be the last reuse order tx id if there is one
-    accessDetails.validOrderTx = reusedOrder?.tx || order?.tx
+    // the last valid order should be the last reuse order tx id if there is one.
+    // [local patch] Only while the order is still valid (Price.d.ts promises this). Upstream set it from any
+    // past order, so after the service timeout the compute order box said "already bought, no payment again"
+    // and left the price out of the total, while the node (rightly) made the user buy again (2026-11-29).
+    accessDetails.validOrderTx = accessDetails.isOwned
+      ? reusedOrder?.tx || order?.tx
+      : undefined
   }
   accessDetails.templateId =
     typeof tokenPrice.templateId === 'string'

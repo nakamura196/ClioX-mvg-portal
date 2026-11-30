@@ -17,6 +17,7 @@ src/@utils/computeResultFiles.test.ts
 src/@utils/freeCompute.ts
 src/@utils/paidCompute.ts
 src/@utils/paidCompute.test.ts
+src/@utils/accessDetailsAndPricing.test.ts
 src/@utils/computeJobs.test.ts
 src/components/@shared/FormInput/InputElement/ComputeEnvSelection/index.test.tsx
 src/components/Asset/AssetActions/Compute/FormComputeDataset.test.tsx
