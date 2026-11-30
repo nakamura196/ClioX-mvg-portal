@@ -2,6 +2,7 @@
 
 Since 28 Nov 2026 the Clio-X node on mdx (Kashiwa) offers a third compute environment that is **paid**: 1 JPYC per minute, at most 5 minutes.
 The other two environments (mdx and the provisional place B) stay free.
+Since 30 Nov 2026 there is a fourth, a **paid environment at place B for half the price** (0.5 JPYC per vCPU per minute), so that the place with lower estimated emissions is also the cheaper one. See [A cheaper paid environment at place B](#place-b).
 JPYC here is a test token on Sepolia with no value, and the price is provisional.
 
 This page is for node operators. It explains how the payment works, how the environment is configured, and what we measured on real jobs.
@@ -138,6 +139,29 @@ So what can come out is decided by the code of that one OCR algorithm (container
 On the English video's job `aa0b5651…` the archive held 7 `.txt`, 14 `.xml` and 8 `.json` files, and no images.
 
 The protection is the publisher's choice of algorithm. If a publisher allows an algorithm that copies its inputs to the output folder, the images will come out, in a free or a paid environment alike.
+
+## A cheaper paid environment at place B {#place-b}
+
+On 30 Nov 2026 we added a fourth environment, `provisional-place-b-paid-cpu`: the same block as the paid mdx one, with description "Provisional place B … / paid in JPYC …" and `"price": 0.5` for `cpu`.
+It is option (c) of [Rewarding greener choices](/project/reward-options#option-c-now): the place with lower estimated emissions costs less.
+"Place B" is still a second environment on the same mdx machine, with dummy grid values set by us.
+
+- **A price of 0.5 is fine.** Ocean Node 4.2.0 rounds the cost to the token's decimals before converting to wei (`utils/escrow.js`, `getPaymentAmountInWei`), so half a token per minute is charged exactly.
+- **Applied without changing the other three environments.** Only `docker-compose.yml` was copied to the VM (backup `docker-compose.yml.bak-20261130-004146`, no jobs running). The ids of the first three environments stayed the same, so existing links and the reward checker kept working.
+- **The order box** shows "≤ 2.5 JPYC" for place B and "≤ 5 JPYC" for mdx (5 minutes ordered in advance).
+- **The "Compare where to run" table** now estimates electricity, water and carbon over the same 5 minutes as the cost (portal commit `70d81db2`). Before, cost used 5 minutes and the footprint used the environment's 15-minute maximum. Now (1 vCPU, 5 min) paid mdx is 0.330 g and paid place B 0.0196 g CO2e.
+
+Measured on 30 Nov 2026 (user 田中, ch14 dataset, OCR-Lite, job `474de07b…5e`, about 1 min 50 s):
+
+| Step  | Transaction                                                                                                               | Result                                                   |
+| ----- | ------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| Lock  | [`0x76c93b47…`](https://eth-sepolia.blockscout.com/tx/0x76c93b476fbd2798a2421a57435b52717313b1b18246cb55168cd490bedf1809) | 2.5 JPYC of 田中's escrow balance locked                 |
+| Claim | [`0x27899464…`](https://eth-sepolia.blockscout.com/tx/0x2789946417ce9d2d2f6579f637a4d6ae88bf9c2e6cd35e570ed825b61c644bc0) | node 23.952 → 24.95 JPYC (+0.998 = 2 min × 0.5 × 99.8 %) |
+
+The result (outputs.tar, 210.5 KB, 7 of 7 images, 185 lines) opened in the portal.
+The green reward quote for this job: mdx 114.18 mg, place B 6.76 mg, so 107.42 PLAY (not claimed).
+The first try failed before the job because of a stale public RPC ([Known problems](/developers/known-problems#kp-dispense-race)); it is fixed in portal commit `fe558b04`.
+Both commits are live on cliox.ldas.jp since 30 Nov 2026 (Version `5ffd0f2e`).
 
 ## Limits of what we checked
 

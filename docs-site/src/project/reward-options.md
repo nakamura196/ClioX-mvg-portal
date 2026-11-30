@@ -30,13 +30,27 @@ On 27 November 2026 the contract was redeployed with hardening (zero-address and
 Code (portal, branch `feat/green-real`): `contracts/carbon-choice/src/GreenReward.sol` (contract), `worker/greenReward.ts` (checker), `src/experiment/green-reward/ClaimBox.tsx` ("Receive the reward" box in the job details), values in `content/experiment/real-envs.json`.
 The design log is `docs/notes/green-choice-in-production.md` on the same branch.
 
+## Option (c) now runs too: the greener place is cheaper (30 November 2026) {#option-c-now}
+
+Since 30 November 2026 the node also offers a paid environment at place B for half the price of the paid mdx one: 0.5 JPYC instead of 1 JPYC per vCPU per minute.
+So the user who chooses the place with lower estimated emissions pays less, in addition to the PLAY reward of (a), which stays.
+
+Measured on one real job (30 November 2026, user `0x05f1…C085`, about 1 min 50 s):
+
+- The order box asked for at most 2.5 JPYC at place B (5 JPYC at mdx).
+- The node was paid 0.998 JPYC (2 minutes × 0.5 JPYC, less Ocean's 0.2 %). The same job at paid mdx would have cost 2 JPYC.
+- The reward quote for the same job: mdx 114.18 mg, place B 6.76 mg, so 107.42 PLAY. It was not claimed.
+
+The same limits as above apply: place B is the same mdx machine with dummy values, JPYC here is a test token, and the price is ours, not a real provider's.
+Details for operators: [Running a paid compute environment](/developers/paid-compute#place-b).
+
 ## The options
 
 | Option                                            | Who pays                                                                | What the user or provider gets                                                      | What must be true                                         | Main risk                                                                                                                                                               |
 | ------------------------------------------------- | ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **(a) Reward the user from a sponsor pool** (now) | A sponsor fills a pool in advance (today: the operator, with test PLAY) | The user who chose the lower-carbon place receives tokens per job                   | Someone funds the pool. The checker's figures are trusted | The pool runs dry. Users can game it (see "Known limits")                                                                                                               |
 | **(b) Reward the provider of greener compute**    | The operator, or users through routing                                  | The provider gets more jobs routed to it, or a rebate or bonus per job chosen there | More than one real provider. A way to route or pay them   | Hard to give a provider "more jobs" while the user chooses. A bonus needs a funder too. Type 1 on the prototype was the reverse: the provider gave up part of its price |
-| **(c) Discount the usage fee**                    | Provider, portal, or a subsidy (types 2–4 on the prototype)             | The user pays less at the greener place                                             | Analyses must have a price                                | Today's analyses are free, so there is nothing to discount                                                                                                              |
+| **(c) Discount the usage fee**                    | Provider, portal, or a subsidy (types 2–4 on the prototype)             | The user pays less at the greener place                                             | Analyses must have a price                                | Tried since 30 Nov 2026 on place B (see below). Few analyses have a price yet                                                                                           |
 | **(d) Feebate: surcharge high, discount low**     | Users of high-emission places                                           | Users of low-emission places get a discount                                         | Enough people still choose high-emission places           | Revenue-neutral only on paper. The pool ran dry on the prototype when most chose low (type 3, payment #14)                                                              |
 | **(e) Record only**                               | Nobody                                                                  | A record of the choice ([prototype (i)](./prototypes/carbon-choice))                | Nothing more                                              | No incentive. People may not bother                                                                                                                                     |
 | **(f) Carbon credits**                            | Buyers of credits                                                       | The user (or Clio-X) sells or retires a credit                                      | Measured, verified reductions, certified by a registry    | Not possible with estimates (see below)                                                                                                                                 |
