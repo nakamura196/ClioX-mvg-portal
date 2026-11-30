@@ -302,7 +302,18 @@
     "connectWallet": "Please connect your wallet.",
     "sales_one": "Sale",
     "sales_other": "Sales",
-    "income": "Income"
+    "income": "Income",
+    "escrow": {
+      "title": "Compute deposit (escrow)",
+      "available": "available {{amount}} {{symbol}}",
+      "locked": "held for running jobs {{amount}} {{symbol}}",
+      "explain": "What is left from paid compute jobs. It pays for your next paid job, or you can take it back to your wallet.",
+      "withdraw": "Withdraw {{amount}} {{symbol}} to my wallet",
+      "switch": "Switch to Sepolia to withdraw",
+      "sending": "Withdrawing (confirm in your wallet)…",
+      "done": "Withdrawn. Transaction:",
+      "records": "records"
+    }
   },
   "resources": {
     "title": "The Reading Room",

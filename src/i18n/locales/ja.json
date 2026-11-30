@@ -298,7 +298,18 @@
     "computeJobs": "コンピュートジョブ",
     "connectWallet": "ウォレットを接続してください。",
     "sales_other": "販売数",
-    "income": "収入"
+    "income": "収入",
+    "escrow": {
+      "title": "計算の預け金（エスクロー）",
+      "available": "引き出せる額 {{amount}} {{symbol}}",
+      "locked": "実行中のジョブのために確保 {{amount}} {{symbol}}",
+      "explain": "有料の分析で使わずに残った分です。次の有料の分析に使われます。財布に戻すこともできます。",
+      "withdraw": "{{amount}} {{symbol}} を財布に戻す",
+      "switch": "引き出すには Sepolia に切り替えてください",
+      "sending": "引き出しています（財布で確認してください）…",
+      "done": "引き出しました。取引:",
+      "records": "記録を見る"
+    }
   },
   "resources": {
     "title": "リーディングルーム",

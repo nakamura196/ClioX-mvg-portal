@@ -1,0 +1,33 @@
+/* [local patch] escrow balance on the profile (2026-11-30) */
+.box {
+  margin: calc(var(--spacer) / 3) 0 0;
+  font-size: var(--font-size-small);
+}
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1rem;
+  margin: 0;
+}
+.explain {
+  margin: calc(var(--spacer) / 4) 0;
+  color: var(--color-secondary);
+}
+.error {
+  margin: calc(var(--spacer) / 4) 0;
+  color: var(--brand-alert-red);
+}
+.button {
+  font: inherit;
+  font-size: var(--font-size-small);
+  padding: 0.35rem 0.8rem;
+  border-radius: var(--border-radius);
+  border: 1px solid var(--brand-primary, #2f6fb3);
+  background: var(--brand-primary, #2f6fb3);
+  color: #fff;
+  cursor: pointer;
+}
+.button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}

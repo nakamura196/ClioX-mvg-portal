@@ -17,6 +17,10 @@ src/@utils/computeResultFiles.test.ts
 src/@utils/freeCompute.ts
 src/@utils/paidCompute.ts
 src/@utils/paidCompute.test.ts
+src/@utils/escrowFunds.ts
+src/@utils/escrowFunds.test.ts
+src/components/Profile/Header/EscrowFunds.tsx
+src/components/Profile/Header/EscrowFunds.module.css
 src/@utils/accessDetailsAndPricing.test.ts
 src/@utils/computeJobs.test.ts
 src/components/@shared/FormInput/InputElement/ComputeEnvSelection/index.test.tsx
