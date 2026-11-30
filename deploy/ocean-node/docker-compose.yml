@@ -61,7 +61,8 @@ services:
       # Compute-to-Data. The node starts job containers through the host's
       # Docker socket, which is root-equivalent on this VM. That is why this
       # node runs on its own VM, and why compute is limited to:
-      #   - free jobs only (no "fees" section, so nobody can pay to run a job)
+      #   - free jobs only in the first two environments (no "fees" section); the
+      #     third one (2026-11-27) is paid, see below
       #   - wallets listed in C2D_ALLOWED_ADDRESSES (JSON array, required)
       #   - no network access from inside a job
       # The description must contain "mdx-kashiwa": the portal resolves the
@@ -72,7 +73,18 @@ services:
       # second node exists (Oracle Osaka, see TODO 6b). Its description must
       # contain "Provisional place B" and must not contain "mdx". Free jobs are
       # limited to 1 at a time (VM: 6 CPU / 8 GB, about 3 GB free).
-      DOCKER_COMPUTE_ENVIRONMENTS: '[{"socketPath":"/var/run/docker.sock","scanImages":false,"paymentClaimInterval":300,"environments":[{"id":"mdx-kashiwa-cpu","description":"mdx (University of Tokyo, Kashiwa, Japan) mdx-kashiwa / CPU only","storageExpiry":604800,"minJobDuration":60,"maxJobDuration":900,"enableNetwork":false,"resources":[{"id":"cpu","total":2,"min":1,"max":2},{"id":"ram","total":2,"min":1,"max":2},{"id":"disk","total":20,"min":1,"max":10}],"free":{"maxJobDuration":600,"minJobDuration":10,"maxJobs":3,"access":{"addresses":${C2D_ALLOWED_ADDRESSES:?C2D_ALLOWED_ADDRESSES is required},"accessLists":[]},"resources":[{"id":"cpu","max":2},{"id":"ram","max":2},{"id":"disk","max":10}]}},{"id":"provisional-place-b-cpu","description":"Provisional place B (values set by Clio-X for testing the choice; not a real site) / CPU only","storageExpiry":604800,"minJobDuration":60,"maxJobDuration":900,"enableNetwork":false,"resources":[{"id":"cpu","total":2,"min":1,"max":2},{"id":"ram","total":2,"min":1,"max":2},{"id":"disk","total":20,"min":1,"max":10}],"free":{"maxJobDuration":600,"minJobDuration":10,"maxJobs":1,"access":{"addresses":${C2D_ALLOWED_ADDRESSES:?C2D_ALLOWED_ADDRESSES is required},"accessLists":[]},"resources":[{"id":"cpu","max":2},{"id":"ram","max":2},{"id":"disk","max":10}]}}]}]'
+      # Third environment (2026-11-27, owner's decision): paid compute on this
+      # same VM, priced in JPYC on Sepolia (test token): 1 JPYC per vCPU per
+      # minute, RAM and disk free (provisional). The consumer deposits into the
+      # Ocean Escrow contract and authorizes this node; the node locks the
+      # amount at start and claims it afterwards, so the node's wallet needs
+      # Sepolia ETH for gas. No free jobs here; access is the same wallet list.
+      # Fourth environment (2026-11-30, owner's decision): paid compute at
+      # "Provisional place B", half the mdx price (0.5 JPYC per vCPU per minute),
+      # so the greener place is also the cheaper one (TODO 9-4 (c)). Same VM,
+      # same escrow flow as the third. Its description must contain
+      # "Provisional place B" and not "mdx" (portal registry and reward checker).
+      DOCKER_COMPUTE_ENVIRONMENTS: '[{"socketPath":"/var/run/docker.sock","scanImages":false,"paymentClaimInterval":300,"environments":[{"id":"mdx-kashiwa-cpu","description":"mdx (University of Tokyo, Kashiwa, Japan) mdx-kashiwa / CPU only","storageExpiry":604800,"minJobDuration":60,"maxJobDuration":900,"enableNetwork":false,"resources":[{"id":"cpu","total":2,"min":1,"max":2},{"id":"ram","total":2,"min":1,"max":2},{"id":"disk","total":20,"min":1,"max":10}],"free":{"maxJobDuration":600,"minJobDuration":10,"maxJobs":3,"access":{"addresses":${C2D_ALLOWED_ADDRESSES:?C2D_ALLOWED_ADDRESSES is required},"accessLists":[]},"resources":[{"id":"cpu","max":2},{"id":"ram","max":2},{"id":"disk","max":10}]}},{"id":"provisional-place-b-cpu","description":"Provisional place B (values set by Clio-X for testing the choice; not a real site) / CPU only","storageExpiry":604800,"minJobDuration":60,"maxJobDuration":900,"enableNetwork":false,"resources":[{"id":"cpu","total":2,"min":1,"max":2},{"id":"ram","total":2,"min":1,"max":2},{"id":"disk","total":20,"min":1,"max":10}],"free":{"maxJobDuration":600,"minJobDuration":10,"maxJobs":1,"access":{"addresses":${C2D_ALLOWED_ADDRESSES:?C2D_ALLOWED_ADDRESSES is required},"accessLists":[]},"resources":[{"id":"cpu","max":2},{"id":"ram","max":2},{"id":"disk","max":10}]}},{"id":"mdx-kashiwa-paid-cpu","description":"mdx (University of Tokyo, Kashiwa, Japan) mdx-kashiwa / paid in JPYC (test token, provisional price) / CPU only","storageExpiry":604800,"minJobDuration":60,"maxJobDuration":900,"enableNetwork":false,"access":{"addresses":${C2D_ALLOWED_ADDRESSES:?C2D_ALLOWED_ADDRESSES is required},"accessLists":[]},"resources":[{"id":"cpu","total":2,"min":1,"max":2},{"id":"ram","total":2,"min":1,"max":2},{"id":"disk","total":20,"min":1,"max":10}],"fees":{"11155111":[{"feeToken":"0xE7C3D8C9a439feDe00D2600032D5dB0Be71C3c29","prices":[{"id":"cpu","price":1},{"id":"ram","price":0},{"id":"disk","price":0}]}]}},{"id":"provisional-place-b-paid-cpu","description":"Provisional place B (values set by Clio-X for testing the choice; not a real site) / paid in JPYC (test token, provisional price) / CPU only","storageExpiry":604800,"minJobDuration":60,"maxJobDuration":900,"enableNetwork":false,"access":{"addresses":${C2D_ALLOWED_ADDRESSES:?C2D_ALLOWED_ADDRESSES is required},"accessLists":[]},"resources":[{"id":"cpu","total":2,"min":1,"max":2},{"id":"ram","total":2,"min":1,"max":2},{"id":"disk","total":20,"min":1,"max":10}],"fees":{"11155111":[{"feeToken":"0xE7C3D8C9a439feDe00D2600032D5dB0Be71C3c29","prices":[{"id":"cpu","price":0.5},{"id":"ram","price":0},{"id":"disk","price":0}]}]}}]}]'
 
       HTTP_API_PORT: '8001'
       INTERFACES: '["HTTP"]'
