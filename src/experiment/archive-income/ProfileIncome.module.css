@@ -1,0 +1,57 @@
+/* [prototype] archive income tab on the profile (2026-11-30) */
+.income {
+  display: grid;
+  gap: var(--spacer);
+}
+.summary {
+  font-size: var(--font-size-large);
+  margin: 0;
+}
+.other {
+  font-size: var(--font-size-base);
+  color: var(--color-secondary);
+}
+.note {
+  font-size: var(--font-size-small);
+  color: var(--color-secondary);
+  margin: 0;
+}
+.dataset h4 {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin: 0 0 calc(var(--spacer) / 3);
+}
+.total {
+  font-weight: var(--font-weight-base);
+}
+.scroll {
+  overflow-x: auto;
+}
+/* the global rule makes tables display: block (narrow); keep a real table */
+.table {
+  display: table;
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--font-size-small);
+}
+.table th,
+.table td {
+  text-align: left;
+  padding: 0.35rem 0.5rem;
+  border-bottom: 1px solid var(--border-color);
+}
+.table .num {
+  text-align: right;
+  white-space: nowrap;
+}
+.muted {
+  opacity: 0.6;
+}
+@media (max-width: 40rem) {
+  .table th:nth-child(5),
+  .table td:nth-child(5) {
+    display: none;
+  }
+}

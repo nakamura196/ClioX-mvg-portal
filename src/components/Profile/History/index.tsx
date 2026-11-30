@@ -5,6 +5,7 @@ import type { TFunction } from 'i18next'
 import PublishedList from './PublishedList'
 import Downloads from './Downloads'
 import ComputeJobs from './ComputeJobs'
+import { incomeTab } from '@experiment/archive-income/incomeTab' // [prototype]
 import styles from './index.module.css'
 import { getComputeJobs } from '@utils/compute'
 import { useUserPreferences } from '@context/UserPreferences'
@@ -53,6 +54,7 @@ function getTabs(
   if (accountId === userAccountId || accountId === autoWalletAccountId) {
     defaultTabs.push(computeTab)
   }
+  defaultTabs.push(incomeTab(accountId, t)) // [prototype]
 
   return defaultTabs
 }

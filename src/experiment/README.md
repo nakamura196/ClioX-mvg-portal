@@ -18,6 +18,7 @@ what is illustrative. Rules: `CLAUDE.md`, "Where our code goes".
 | `chatbot-trial/`     | (in the chatbot)                                    | Sample knowledge and trial DIDs for the chatbot on Sepolia                                                                                             |
 | `verified-provider/` | `/experiment/apply-provider`, mark in the catalogue | "Verified by id.ldas.jp" mark, verified-providers-only filter, application page (Worker code: `worker/providerApplication.ts`)                         |
 | `green-reward/`      | (button in Profile → History → compute job details) | Receive PLAY for a real job that ran at a lower-carbon place (Worker: `worker/greenReward.ts`, contract `contracts/carbon-choice/src/GreenReward.sol`) |
+| `archive-income/`    | (tab "Income" in Profile → History)                 | What a publisher received each time one of its priced datasets was ordered (count, amount, buyer, tx), from the Ocean subgraph                         |
 | `shell/`             | `/experiment`                                       | The index page, the prototype banner, and helpers shared by prototypes                                                                                 |
 
 Each folder keeps its components at the top, pure logic and tests in `lib/`,

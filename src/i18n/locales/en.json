@@ -301,7 +301,8 @@
     "computeJobs": "Compute Jobs",
     "connectWallet": "Please connect your wallet.",
     "sales_one": "Sale",
-    "sales_other": "Sales"
+    "sales_other": "Sales",
+    "income": "Income"
   },
   "resources": {
     "title": "The Reading Room",

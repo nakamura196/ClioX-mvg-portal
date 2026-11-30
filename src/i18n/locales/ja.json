@@ -297,7 +297,8 @@
     "downloads": "ダウンロード",
     "computeJobs": "コンピュートジョブ",
     "connectWallet": "ウォレットを接続してください。",
-    "sales_other": "販売数"
+    "sales_other": "販売数",
+    "income": "収入"
   },
   "resources": {
     "title": "リーディングルーム",

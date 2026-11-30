@@ -1,3 +1,50 @@
+## TODO — feat/publisher-income (archive income on the profile) — started 2026-11-30
+
+Worktree cliox.worktrees/publisher-income, branch feat/publisher-income from deploy/hosting c6812a11
+(= production + job-details i18n). Background: green-real/TODO.md item 4 (4(a) live; this is the
+publisher's side of 4(a)). Owner's ask: list, on the publisher's profile, each payment received when a
+priced dataset was analysed (count, amount).
+
+Decided (Claude, 2026-11-30):
+
+- Source = Ocean subgraph (cliox-subgraph.ldas.jp) Orders with lastPriceValue > 0 and
+  datatoken.paymentCollector = the profile address (nested filter works on our graph-node).
+  Template 2 pays the collector in the same tx (measured 11-29: 中村 +10.00 per 10 JPYC order), so
+  each order = money received. Template 1 rows are marked "held in the exchange" and not counted.
+- Use (analysis / download) = the DDO's service type at serviceIndex; fallback: consumer = node.
+  DID = sha256(checksum(nft) + chainId) (checked: 0x4452…9ee9 → did:op:1cea…9600).
+- The publisher's own purchases are listed (greyed) but left out of totals.
+- A new tab "Income / 収入" in Profile → History, last (keeps computeJobs at index 2), shown on
+  anyone's profile (public chain data). i18n key profile.income (en/ja).
+- Measured for 中村 on 2026-11-30: 3 analyses of ささやき竹草子 = 30 JPYC (all by 田中);
+  5 downloads of "Test: JPYC price" (4 by 田中 = 40 JPYC, 1 own).
+
+Done (uncommitted): src/experiment/archive-income/{lib/income.ts, lib/income.test.ts (7 pass),
+lib/**fixtures**/orders-6e43.json, ProfileIncome.tsx, ProfileIncome.module.css, incomeTab.tsx};
+hook in src/components/Profile/History/index.tsx; locales en/ja. tsc, eslint, check:layout clean.
+npm ci done (--ignore-scripts, then copy:address and .husky/\_ copied from hosting).
+
+Seen 2026-11-30 on localhost:3018 (en and ja, 中村's profile): Income tab OK, numbers match the
+subgraph; table made full width (the global CSS sets tables to display:block). Noticed: the header's
+"Sales 0 / 販売数 0" stays 0 although there are 8 paid orders (upstream count from the node's
+aggregation; not touched — candidate for known-problems). 田中's profile checked 2026-11-30: "値段の付いた資料の利用による収入は、まだありません。" OK. src/experiment/README.md row added.
+Waiting for the owner's look at http://localhost:3018/ja/profile/0x6E43f56B211d537C6B19Dc89414FE9506f5532C3
+(dev server started by Claude in the background, port 3018).
+
+Next:
+
+1. (done except 田中's profile) next dev (port 3018: NODE_OPTIONS=--no-experimental-webstorage
+   NEXT_PUBLIC_METADATACACHE_URI=https://cliox-node.ldas.jp npx next dev -p 3018, after npm run pregenerate);
+   open /profile/0x6E43f56B211d537c6B19Dc89414FE9506f5532C3 → Income tab, ja and en; look at the
+   screenshot; also 田中's profile (should say "no income yet").
+2. Done 2026-11-30: README row; `npm run build:cf` exit 0.
+3. Show the owner the local URL. Commit + merge into deploy/hosting + deploy only with OK.
+4. Docs en/ja (docs/site): archivists page "Where do I see what my dataset earned?" + developer note
+   (subgraph query, template 1 vs 2, own purchases).
+5. Video ja/en (next chapter number after ch16: check ~/git/blog/cliox/README.md table) and book chapter
+   (zenn.worktrees/cliox-guide, weight = chapter). Needs a new paid analysis? No: the existing 3 orders
+   are enough to show the tab; the video can open 中村's profile only (no wallet tx).
+
 ## TODO — feat/green-real (green choice on real jobs)
 
 Design and decisions: `docs/notes/green-choice-in-production.md`.
