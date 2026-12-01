@@ -4,8 +4,10 @@ Ocean Protocol's contracts v3.0.0 (24 Sep 2026) added **subsidy providers**: a t
 Clio-X already rewards greener choices with its own contract, `GreenReward` (see [Rewarding greener choices](/project/reward-options)).
 On 1 Dec 2026 we tried Ocean's own provider on Sepolia to see how much of the green reward Ocean's parts can do without any new contract.
 
-**Short answer:** a fixed discount for the greener environment works with Ocean's parts and configuration only.
-A reward based on each job's estimated carbon does not, because the provider is never told which job it is paying for.
+**Short answer: we keep `GreenReward`; Ocean's subsidy providers cannot replace it.**
+A fixed discount for the greener environment works with Ocean's parts and configuration only.
+A reward based on each job's estimated carbon does not, because the provider is never told which job it is paying for, and the "greener environment" label is set by the node without any check.
+`GreenReward` covers exactly this gap: a checker apart from the node re-estimates each job and signs the result, and the payment is bound to that signature.
 
 ## What we ran
 
