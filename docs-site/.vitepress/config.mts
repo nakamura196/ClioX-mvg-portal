@@ -54,6 +54,10 @@ function sidebarEn(): DefaultTheme.Sidebar {
             link: '/developers/paid-compute'
           },
           {
+            text: 'Ocean subsidy providers vs GreenReward',
+            link: '/developers/ocean-subsidy'
+          },
+          {
             text: 'How the Income tab is built',
             link: '/developers/publisher-income'
           },
@@ -156,6 +160,10 @@ function sidebarJa(): DefaultTheme.Sidebar {
           {
             text: '有料の計算環境を動かす',
             link: '/ja/developers/paid-compute'
+          },
+          {
+            text: 'Ocean の補助の提供者と GreenReward',
+            link: '/ja/developers/ocean-subsidy'
           },
           {
             text: '「収入」タブの作り',
