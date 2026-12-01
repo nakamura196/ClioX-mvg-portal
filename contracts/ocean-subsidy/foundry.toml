@@ -1,0 +1,12 @@
+[profile.default]
+src = "src"
+out = "out"
+libs = ["vendor"]
+optimizer = true
+optimizer_runs = 200
+auto_detect_solc = true
+remappings = [
+  "@openzeppelin/contracts/=vendor/oz/contracts/",
+  "forge-std/=vendor/forge-std/src/",
+  "ocean/=vendor/ocean/contracts/",
+]
