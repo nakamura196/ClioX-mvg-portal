@@ -79,8 +79,7 @@ On Clio-X, the "cheaper greener place" option already runs by price instead: the
 
 ## Code and how to run it
 
-Fork `nakamura196/ClioX-mvg-portal`, branch `ocean-subsidy` (commit `cb676dd6`), folder `contracts/ocean-subsidy/`.
-Not yet pushed to GitHub as of 1 Dec 2026.
+Fork `nakamura196/ClioX-mvg-portal`, branch `ocean-subsidy` (commit `cb676dd6`), folder [`contracts/ocean-subsidy/`](https://github.com/nakamura196/ClioX-mvg-portal/tree/ocean-subsidy/contracts/ocean-subsidy).
 
 ```
 zsh fetch-ocean.zsh          # Ocean v3.2.0, OpenZeppelin 4.9.6, forge-std into vendor/

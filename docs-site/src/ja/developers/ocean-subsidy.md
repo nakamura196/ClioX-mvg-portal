@@ -79,8 +79,7 @@ Clio-X では、「排出の少ない場所を安くする」案は、すでに�
 
 ## コードと動かし方
 
-フォーク `nakamura196/ClioX-mvg-portal` のブランチ `ocean-subsidy`（コミット `cb676dd6`）、フォルダ `contracts/ocean-subsidy/`。
-2026 年 12 月 1 日の時点では、まだ GitHub に push していません。
+フォーク `nakamura196/ClioX-mvg-portal` のブランチ `ocean-subsidy`（コミット `cb676dd6`）、フォルダ [`contracts/ocean-subsidy/`](https://github.com/nakamura196/ClioX-mvg-portal/tree/ocean-subsidy/contracts/ocean-subsidy)。
 
 ```
 zsh fetch-ocean.zsh          # Ocean v3.2.0、OpenZeppelin 4.9.6、forge-std を vendor/ に取得
